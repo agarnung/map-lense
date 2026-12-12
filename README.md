@@ -3,6 +3,8 @@
 > Un atlas humano interactivo: recorre el mapa, haz clic en cualquier lugar y
 > descubre cómo son sus personas.
 
+<a href="https://buymeacoffee.com/agarnung"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-agarnung-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee" height="28"></a>
+
 ![Vista de la aplicación](docs/preview.png)
 
 **Rostros del Mundo** es una aplicación 100 % estática (sin backend) que, al hacer
@@ -17,13 +19,24 @@ consulta.
 
 ## Vídeo demo
 
+<video
+  src="https://github.com/agarnung/world-faces/raw/main/video-edit/rostros-del-mundo-demo.mp4"
+  poster="https://github.com/agarnung/world-faces/raw/main/video-edit/thumbnail.png"
+  controls
+  playsinline
+  width="100%"
+></video>
+
 [![Vídeo demo](video-edit/thumbnail.png)](video-edit/rostros-del-mundo-demo.mp4)
 
-Vídeo de **2:02** que explica el proyecto y muestra uso real: India, España,
+Vídeo de **2:04** que explica el proyecto y muestra uso real: India, España,
 Jaipur, granularidad, ajustes (máximo de fotos y mapa base), satélite/relieve,
 fuentes, detección de caras y resultados. Subtítulos en
 `video-edit/rostros-del-mundo-demo.es.srt`. Ver
 [`video-edit/README.md`](video-edit/README.md) para regenerarlo.
+
+Si el reproductor no aparece en GitHub, abre el vídeo desde la miniatura o
+descárgalo desde [`video-edit/`](video-edit/).
 
 ## Capturas reales
 
@@ -37,14 +50,18 @@ fuentes, detección de caras y resultados. Subtítulos en
 | **Móvil** | **Cómo funciona** |
 | ![Móvil](docs/screenshots/06-mobile.png) | ![Cómo funciona](docs/screenshots/07-about.png) |
 | **Ajustes** | **Satélite** |
-| ![Ajustes](docs/screenshots/01-home.png) | ![Satélite](docs/screenshots/12-satellite.png) |
-| **Tema claro e inglés** | **Móvil** |
-| ![Tema claro](docs/screenshots/13-light.png) | ![Móvil](docs/screenshots/06-mobile.png) |
+| ![Ajustes](docs/screenshots/15-settings.png) | ![Satélite](docs/screenshots/12-satellite.png) |
+| **Tema claro e inglés** | **Relieve** |
+| ![Tema claro](docs/screenshots/13-light.png) | ![Relieve](docs/screenshots/14-relief.png) |
+| **Provincia** | **Móvil** |
+| ![Provincia](docs/screenshots/16-province.png) | ![Móvil](docs/screenshots/06-mobile.png) |
 
 ## Apoya el proyecto
 
 Si te resulta útil o curioso, puedes invitarme un café:
 **[buymeacoffee.com/agarnung](https://buymeacoffee.com/agarnung)**
+
+Plan de difusión y mensajes por canal: [docs/DIFUSION.md](docs/DIFUSION.md).
 
 El botón también está en la app: barra superior, «Cómo funciona» y pie del panel.
 
@@ -67,7 +84,7 @@ canales, las reglas de cada comunidad y los mensajes listos para copiar.
   lateral, las tarjetas se recolocan solas.
 - **Resaltado según granularidad**: con continente se ilumina el continente
   completo; con país, región, provincia o ciudad se ilumina el país del punto.
-- **Cinco fuentes en cascada**, ordenadas por fiabilidad y conmutables.
+- **Seis fuentes en cascada**, ordenadas por fiabilidad y conmutables.
 - **Detección y validación de caras en el navegador** con MediaPipe (BlazeFace +
   FaceLandmarker). Sin subir imágenes a ningún servidor.
 - **Filtro de falsos positivos**: se descartan edificios, estatuas, dibujos,

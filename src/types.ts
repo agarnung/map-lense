@@ -11,6 +11,7 @@ export type Theme = 'dark' | 'light';
 export type SourceId =
   | 'wikidata'
   | 'commons-category'
+  | 'wikipedia'
   | 'commons-search'
   | 'commons-geo'
   | 'openverse';
@@ -25,8 +26,10 @@ export interface PlaceContext {
   countryQid?: string;
   region?: string;
   regionQid?: string;
+  regionCode?: string;
   province?: string;
   provinceQid?: string;
+  provinceCode?: string;
   city?: string;
   cityQid?: string;
   locality?: string;

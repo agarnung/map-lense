@@ -8,7 +8,14 @@ import type {
   Settings,
   SourceId,
 } from '../types';
-import { categoryFiles, geoSearchFiles, imageInfo, searchFiles, type CommonsImage } from './commons';
+import {
+  categoryFiles,
+  geoSearchFiles,
+  imageInfo,
+  searchFiles,
+  wikipediaMediaFiles,
+  type CommonsImage,
+} from './commons';
 import { analyzeFaces, getFaceEngine, loadImage, scorePhoto } from './faces';
 import { cleanFileName } from './format';
 import { t } from '../i18n';
@@ -292,6 +299,9 @@ async function collectCandidates(
     if (settings.sources['commons-category']) {
       tasks.push(commonsCategoryCandidates(entry, signal));
     }
+    if (settings.sources.wikipedia && entry.kind !== 'continent') {
+      tasks.push(wikipediaCandidates(entry, signal));
+    }
     if (settings.sources['commons-search']) {
       tasks.push(commonsSearchCandidates(entry, demonyms, signal));
     }
@@ -332,6 +342,22 @@ async function wikidataCandidates(
     if (isAbort(err)) throw err;
     return [];
   }
+}
+
+async function wikipediaCandidates(
+  entry: ScopeEntry,
+  signal?: AbortSignal,
+): Promise<RawCandidate[]> {
+  const titles = [entry.label, entry.label.split(',')[0]]
+    .map((title) => title.trim())
+    .filter(Boolean);
+  const lists = await Promise.all(
+    titles.map((title) => wikipediaMediaFiles(title, signal)),
+  );
+  const unique = [...new Set(lists.flat())];
+  return unique
+    .slice(0, 40)
+    .map((title) => commonsCandidate(title, entry, 'wikipedia'));
 }
 
 async function commonsCategoryCandidates(
@@ -442,7 +468,13 @@ async function openverseCandidates(
 
 function categoryNames(entry: ScopeEntry): string[] {
   const label = entry.label;
-  const names = [`People of ${label}`, `People from ${label}`];
+  const base = label.split(',')[0].split('[')[0].trim();
+  const names = [
+    `People of ${label}`,
+    `People from ${label}`,
+    `People of ${base}`,
+    `People from ${base}`,
+  ];
   if (label === 'United States of America') {
     names.unshift('People of the United States');
   }

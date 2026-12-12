@@ -65,18 +65,18 @@ export function SourceSettings({
       <div className="settings__body">
         <div className="setting-group">
           <span className="setting-group__label">{t('settings.max')}</span>
-          <div className="segmented" role="group" aria-label={t('settings.maxAria')}>
-            {MAX_RESULTS_OPTIONS.map((count) => (
-              <button
-                key={count}
-                type="button"
-                aria-pressed={settings.maxResults === count}
-                className={`segmented__item ${settings.maxResults === count ? 'is-active' : ''}`}
-                onClick={() => onMaxResults(count)}
-              >
-                {count}
-              </button>
-            ))}
+          <div className="range">
+            <input
+              type="range"
+              min={5}
+              max={50}
+              step={5}
+              value={settings.maxResults}
+              onChange={(event) => onMaxResults(Number(event.target.value))}
+              aria-label={t('settings.maxAria')}
+              aria-valuetext={`${settings.maxResults}`}
+            />
+            <span className="range__value">{settings.maxResults}</span>
           </div>
         </div>
 

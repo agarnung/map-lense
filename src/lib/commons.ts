@@ -36,6 +36,14 @@ interface ImageInfoResponse {
   query?: { pages?: Record<string, ImageInfoPage> };
 }
 
+interface WikipediaMediaResponse {
+  items?: {
+    title?: string;
+    type?: string;
+    srcset?: { src?: string }[];
+  }[];
+}
+
 export interface CommonsImage {
   title: string;
   pageId: number;
@@ -134,6 +142,29 @@ export async function geoSearchFiles(
     });
   } catch (err) {
     if (isAbort(err)) throw err;
+    return [];
+  }
+}
+
+export async function wikipediaMediaFiles(
+  pageTitle: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const url = `https://en.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(pageTitle)}`;
+  try {
+    const data = await fetchJson<WikipediaMediaResponse>(url, {
+      signal,
+      timeout: 12000,
+    });
+    return (data.items ?? [])
+      .filter(
+        (item) =>
+          item.type === 'image' &&
+          item.title &&
+          !/logo|icon|map|flag|seal|coat|locator|symbol|diagram/i.test(item.title),
+      )
+      .map((item) => item.title!);
+  } catch {
     return [];
   }
 }

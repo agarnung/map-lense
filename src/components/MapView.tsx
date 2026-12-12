@@ -17,6 +17,12 @@ import {
   type CapitalFeature,
 } from '../lib/capitals';
 import { fetchJson } from '../lib/http';
+import {
+  EMPTY_REGIONS,
+  loadWorldRegions,
+  selectRegions,
+  type RegionCollection,
+} from '../lib/regions';
 import type { Granularity, MapMode, PlaceContext, Scope } from '../types';
 
 const ZOOM: Record<Granularity, number> = {
@@ -177,7 +183,7 @@ interface Hover {
   y: number;
 }
 
-const HOVER_LAYERS = ['country-hover', 'region-hover'] as const;
+const HOVER_LAYERS = ['country-hover', 'region-hover', 'province-hover'] as const;
 
 const BASE_COUNTRY_LAYERS = [
   'boundary_country_z0-4',
@@ -221,6 +227,9 @@ export function MapView({
   const placeRef = useRef(place);
   const showBordersRef = useRef(showBorders);
   const capitalsRef = useRef<CapitalCollection | null>(null);
+  const regionsRef = useRef<RegionCollection | null>(null);
+  const regionsLoadingRef = useRef(false);
+  const syncRegionsRef = useRef<(() => void) | null>(null);
   const capitalMarkersRef = useRef(new Map<string, maplibregl.Marker>());
   const visibleCapitalsRef = useRef<CapitalFeature[]>([]);
   const capitalsCountryRef = useRef('');
@@ -283,7 +292,9 @@ export function MapView({
       for (const marker of capitalMarkersRef.current.values()) marker.remove();
       capitalMarkersRef.current.clear();
       visibleCapitalsRef.current = [];
-      if (granularityRef.current === 'continent' || !capitalsRef.current) return;
+      if (granularityRef.current !== 'city' || !capitalsRef.current) {
+        return;
+      }
       const features = filterCapitals(
         capitalsRef.current,
         placeRef.current,
@@ -321,7 +332,25 @@ export function MapView({
       }
     };
 
+    const syncRegions = () => {
+      const source = map.getSource('regions') as
+        | maplibregl.GeoJSONSource
+        | undefined;
+      if (!source) return;
+      if (!regionsRef.current) {
+        source.setData(EMPTY_REGIONS as never);
+        return;
+      }
+      const features = selectRegions(
+        regionsRef.current,
+        placeRef.current,
+        scopeRef.current,
+      );
+      source.setData({ type: 'FeatureCollection', features } as never);
+    };
+
     syncCapitalsRef.current = syncCapitals;
+    syncRegionsRef.current = syncRegions;
 
     const setVisible = (id: string, visible: boolean) => {
       if (!map.getLayer(id)) return;
@@ -346,8 +375,9 @@ export function MapView({
     const applyGranularity = () => {
       const current = granularityRef.current;
       const showCountry = current === 'country' || current === 'continent';
-      const showRegion = current === 'region' || current === 'province';
-      const showCity = current !== 'continent';
+      const showRegion = current === 'region';
+      const showProvince = current === 'province';
+      const showCity = current === 'city';
       for (const id of [
         'country-fill',
         'country-selected',
@@ -358,6 +388,14 @@ export function MapView({
       }
       for (const id of ['region-fill', 'region-hover', 'region-selected', 'region-line']) {
         setVisible(id, showRegion);
+      }
+      for (const id of [
+        'province-fill',
+        'province-hover',
+        'province-selected',
+        'province-line',
+      ]) {
+        setVisible(id, showProvince);
       }
       applyBaseVisibility();
       if (map.getLayer('country-selected')) {
@@ -372,6 +410,14 @@ export function MapView({
         map.setFilter(
           'region-selected',
           showRegion ? ['==', ['get', 'selected'], true] : ['==', ['get', 'name'], ''],
+        );
+      }
+      if (map.getLayer('province-selected')) {
+        map.setFilter(
+          'province-selected',
+          showProvince
+            ? ['==', ['get', 'selected'], true]
+            : ['==', ['get', 'name'], ''],
         );
       }
       if (showCity) syncCapitals();
@@ -415,6 +461,10 @@ export function MapView({
       });
       map.addSource('regions', {
         type: 'geojson',
+        data: EMPTY_REGIONS as never,
+      });
+      map.addSource('provinces', {
+        type: 'geojson',
         data: EMPTY as never,
       });
 
@@ -422,20 +472,20 @@ export function MapView({
         id: 'country-fill',
         type: 'fill',
         source: 'countries',
-        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.01 },
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.08 },
       });
       map.addLayer({
         id: 'country-selected',
         type: 'fill',
         source: 'countries',
-        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.16 },
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.3 },
         filter: ['==', ['get', 'name'], ''],
       });
       map.addLayer({
         id: 'country-hover',
         type: 'fill',
         source: 'countries',
-        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.1 },
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.18 },
         filter: ['==', ['get', 'name'], ''],
       });
       map.addLayer({
@@ -453,21 +503,21 @@ export function MapView({
         id: 'region-fill',
         type: 'fill',
         source: 'regions',
-        paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.01 },
+        paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.1 },
       });
       map.addLayer({
         id: 'region-selected',
         type: 'fill',
         source: 'regions',
-        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.18 },
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.32 },
         filter: ['==', ['get', 'selected'], true],
       });
       map.addLayer({
         id: 'region-hover',
         type: 'fill',
         source: 'regions',
-        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.12 },
-        filter: ['==', ['get', 'shapeName'], ''],
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.2 },
+        filter: ['==', ['get', 'name'], ''],
       });
       map.addLayer({
         id: 'region-line',
@@ -475,8 +525,39 @@ export function MapView({
         source: 'regions',
         paint: {
           'line-color': '#38bdf8',
-          'line-opacity': 0.55,
-          'line-width': 0.8,
+          'line-opacity': 0.9,
+          'line-width': 1.4,
+        },
+      });
+
+      map.addLayer({
+        id: 'province-fill',
+        type: 'fill',
+        source: 'provinces',
+        paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.05 },
+      });
+      map.addLayer({
+        id: 'province-selected',
+        type: 'fill',
+        source: 'provinces',
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.32 },
+        filter: ['==', ['get', 'selected'], true],
+      });
+      map.addLayer({
+        id: 'province-hover',
+        type: 'fill',
+        source: 'provinces',
+        paint: { 'fill-color': '#f5a524', 'fill-opacity': 0.32 },
+        filter: ['==', ['get', 'shapeName'], ''],
+      });
+      map.addLayer({
+        id: 'province-line',
+        type: 'line',
+        source: 'provinces',
+        paint: {
+          'line-color': '#38bdf8',
+          'line-opacity': 0.9,
+          'line-width': 1.2,
         },
       });
 
@@ -499,6 +580,8 @@ export function MapView({
         if (id === 'country-hover') {
           map.setFilter(id, ['==', ['get', 'name'], '']);
         } else if (id === 'region-hover') {
+          map.setFilter(id, ['==', ['get', 'name'], '']);
+        } else if (id === 'province-hover') {
           map.setFilter(id, ['==', ['get', 'shapeName'], '']);
         }
       }
@@ -508,14 +591,17 @@ export function MapView({
       const current = granularityRef.current;
       clearHover();
       if (current === 'region' || current === 'province') {
+        const layer = current === 'region' ? 'region-fill' : 'province-fill';
+        const hover = current === 'region' ? 'region-hover' : 'province-hover';
+        const prop = current === 'region' ? 'name' : 'shapeName';
         const features = map.queryRenderedFeatures(event.point, {
-          layers: ['region-fill'],
+          layers: [layer],
         });
         const entry = features[0];
         if (entry) {
           const name = featureName(entry);
-          if (name && map.getLayer('region-hover')) {
-            map.setFilter('region-hover', ['==', ['get', 'shapeName'], name]);
+          if (name && map.getLayer(hover)) {
+            map.setFilter(hover, ['==', ['get', prop], name]);
           }
           setHover({ label: name, x: event.point.x, y: event.point.y });
           map.getCanvas().style.cursor = 'pointer';
@@ -590,8 +676,9 @@ export function MapView({
 
     const current = granularity;
     const showCountry = current === 'country' || current === 'continent';
-    const showRegion = current === 'region' || current === 'province';
-    const showCity = current !== 'continent';
+    const showRegion = current === 'region';
+    const showProvince = current === 'province';
+    const showCity = current === 'city';
     const setVisible = (id: string, visible: boolean) => {
       if (!map.getLayer(id)) return;
       map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
@@ -601,6 +688,14 @@ export function MapView({
     }
     for (const id of ['region-fill', 'region-hover', 'region-selected', 'region-line']) {
       setVisible(id, showRegion);
+    }
+    for (const id of [
+      'province-fill',
+      'province-hover',
+      'province-selected',
+      'province-line',
+    ]) {
+      setVisible(id, showProvince);
     }
     for (const id of ['city-points', 'city-selected', 'city-hover']) {
       setVisible(id, showCity);
@@ -629,12 +724,22 @@ export function MapView({
         showRegion ? ['==', ['get', 'selected'], true] : ['==', ['get', 'name'], ''],
       );
     }
+    if (map.getLayer('province-selected')) {
+      map.setFilter(
+        'province-selected',
+        showProvince
+          ? ['==', ['get', 'selected'], true]
+          : ['==', ['get', 'name'], ''],
+      );
+    }
+
+    syncRegionsRef.current?.();
 
     const controller = new AbortController();
     const currentPlace = placeRef.current;
-    if (showRegion && currentPlace?.countryCode) {
+    if (showProvince && currentPlace?.countryCode) {
       const iso3 = countryIso3(currentPlace.countryCode);
-      const level = current === 'province' ? 2 : 1;
+      const level = 2;
       loadRegions(iso3, level, controller.signal).then(async (data) => {
         let resolved = data;
         if (level === 2 && data.features.length === 0) {
@@ -653,13 +758,13 @@ export function MapView({
             ),
           },
         }));
-        const source = map.getSource('regions') as
+        const source = map.getSource('provinces') as
           | maplibregl.GeoJSONSource
           | undefined;
         source?.setData({ type: 'FeatureCollection', features } as never);
       });
     } else {
-      const source = map.getSource('regions') as
+      const source = map.getSource('provinces') as
         | maplibregl.GeoJSONSource
         | undefined;
       source?.setData(EMPTY as never);
@@ -672,7 +777,20 @@ export function MapView({
 
   useEffect(() => {
     if (!ready) return;
-    if (!place || granularity === 'continent') {
+    let cancelled = false;
+    loadWorldRegions().then((data) => {
+      if (cancelled) return;
+      regionsRef.current = data;
+      syncRegionsRef.current?.();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!place || granularity !== 'city') {
       setCapitalsLoading(false);
       return;
     }

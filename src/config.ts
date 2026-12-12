@@ -98,6 +98,19 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
       'People born in the place, with a photo and name on Wikidata. The most reliable source.',
     accent: '#34d399',
   },
+  wikipedia: {
+    id: 'wikipedia',
+    tier: 2.5,
+    name: 'Imágenes de Wikipedia',
+    short: 'Wikipedia',
+    description:
+      'Imágenes del artículo de Wikipedia del lugar. Cobertura amplia y contextual.',
+    nameEn: 'Wikipedia images',
+    shortEn: 'Wikipedia',
+    descriptionEn:
+      'Images from the place Wikipedia article. Broad, contextual coverage.',
+    accent: '#22d3ee',
+  },
   'commons-category': {
     id: 'commons-category',
     tier: 2,
@@ -155,6 +168,7 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
 export const SOURCE_ORDER: SourceId[] = [
   'wikidata',
   'commons-category',
+  'wikipedia',
   'commons-search',
   'commons-geo',
   'openverse',
@@ -200,6 +214,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sources: {
     wikidata: true,
     'commons-category': true,
+    wikipedia: true,
     'commons-search': true,
     'commons-geo': true,
     openverse: true,

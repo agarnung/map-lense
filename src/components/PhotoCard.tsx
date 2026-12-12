@@ -41,6 +41,7 @@ export function PhotoCard({ item, onSelect }: PhotoCardProps) {
         <span
           className="photo-card__tier"
           style={{ '--accent': meta.accent } as CSSProperties}
+          title={t('card.tierHint')}
         >
           {meta.tier}
         </span>

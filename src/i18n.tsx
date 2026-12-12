@@ -19,7 +19,7 @@ const es: Dict = {
   'topbar.settings': 'Ajustes',
   'topbar.about': 'Cómo funciona',
   'topbar.coffee': 'Invítame un café',
-  'topbar.coffeeTitle': 'Invítame un café en Buy Me a Coffee',
+  'topbar.coffeeTitle': 'Invítame un café',
   'topbar.github': 'GitHub',
   'topbar.language': 'Idioma',
   'topbar.themeLight': 'Modo claro',
@@ -28,7 +28,7 @@ const es: Dict = {
   'hero.eyebrow': 'Atlas humano interactivo',
   'hero.text':
     'Recorre el mapa y haz clic en cualquier lugar para descubrir cómo son sus personas. Elige el nivel de detalle: continente, país, región, provincia o ciudad.',
-  'hero.sources': '5 fuentes',
+  'hero.sources': '6 fuentes',
   'hero.faces': 'caras verificadas',
   'hero.browser': 'en tu navegador',
   'hero.hint': 'o haz clic en el mapa',
@@ -91,6 +91,8 @@ const es: Dict = {
   'gallery.errorTitle': 'No se pudo completar la búsqueda',
   'gallery.errorText': 'Vuelve a intentarlo o elige otro lugar del mapa.',
   'card.unverified': 'No se pudo verificar la cara',
+  'card.tier': 'fuente',
+  'card.tierHint': 'Nivel de fiabilidad de la fuente (1 = máxima)',
   'lightbox.close': 'Cerrar',
   'lightbox.prev': 'Anterior',
   'lightbox.next': 'Siguiente',
@@ -106,7 +108,7 @@ const es: Dict = {
   'about.aria': 'Cómo funciona',
   'about.close': 'Cerrar',
   'about.eyebrow': 'Cómo funciona',
-  'about.title': 'Un mapa, cinco fuentes y tu navegador',
+  'about.title': 'Un mapa, seis fuentes y tu navegador',
   'about.lead':
     'La pregunta es sencilla: ¿cómo son las personas de un lugar concreto? La respuesta se construye con capas de búsqueda ordenadas por fiabilidad y con detección de caras local.',
   'about.step1.title': 'Elige un lugar',
@@ -115,7 +117,7 @@ const es: Dict = {
   'about.step2.title': 'Ajusta la vista',
   'about.step2.text':
     'Elige máximo de fotos, modo de mapa (oscuro, claro, satélite o relieve) y redimensiona el panel: la rejilla se adapta.',
-  'about.step3.title': 'Consulta 5 fuentes',
+  'about.step3.title': 'Consulta 6 fuentes',
   'about.step3.text':
     'Wikidata, categorías y búsquedas de Wikimedia Commons, fotos geolocalizadas y Openverse, en orden de fiabilidad.',
   'about.step4.title': 'Detecta y valida caras',
@@ -134,7 +136,7 @@ const es: Dict = {
   'about.builtWith': 'Construido con',
   'about.credits':
     'Imágenes de Wikimedia Commons, Wikidata y Openverse, con sus licencias y autoría. Mapa de OpenFreeMap sobre datos de OpenStreetMap. Satélite y relieve de Esri. Fronteras de Natural Earth. Detección y validación de caras con MediaPipe. Geocodificación con BigDataCloud y OpenStreetMap Nominatim.',
-  'about.coffee': 'Invítame un café en Buy Me a Coffee',
+  'about.coffee': 'Invítame un café',
   'toast.surprise': '{name} · {note}',
   'toast.geolocationUnsupported': 'Tu navegador no permite geolocalización',
   'toast.locationError': 'No se pudo obtener tu ubicación',
@@ -153,7 +155,7 @@ const en: Dict = {
   'topbar.settings': 'Settings',
   'topbar.about': 'How it works',
   'topbar.coffee': 'Buy me a coffee',
-  'topbar.coffeeTitle': 'Buy me a coffee on Buy Me a Coffee',
+  'topbar.coffeeTitle': 'Buy me a coffee',
   'topbar.github': 'GitHub',
   'topbar.language': 'Language',
   'topbar.themeLight': 'Light mode',
@@ -162,7 +164,7 @@ const en: Dict = {
   'hero.eyebrow': 'Interactive human atlas',
   'hero.text':
     'Explore the map and click anywhere to discover what its people look like. Choose the level of detail: continent, country, region, province or city.',
-  'hero.sources': '5 sources',
+  'hero.sources': '6 sources',
   'hero.faces': 'verified faces',
   'hero.browser': 'in your browser',
   'hero.hint': 'or click on the map',
@@ -225,6 +227,8 @@ const en: Dict = {
   'gallery.errorTitle': 'The search could not be completed',
   'gallery.errorText': 'Try again or choose another place on the map.',
   'card.unverified': 'Could not verify the face',
+  'card.tier': 'source',
+  'card.tierHint': 'Source reliability tier (1 = highest)',
   'lightbox.close': 'Close',
   'lightbox.prev': 'Previous',
   'lightbox.next': 'Next',
@@ -240,7 +244,7 @@ const en: Dict = {
   'about.aria': 'How it works',
   'about.close': 'Close',
   'about.eyebrow': 'How it works',
-  'about.title': 'One map, five sources and your browser',
+  'about.title': 'One map, six sources and your browser',
   'about.lead':
     'The question is simple: what do people from a specific place look like? The answer is built with search layers ordered by reliability and on-device face detection.',
   'about.step1.title': 'Choose a place',
@@ -249,7 +253,7 @@ const en: Dict = {
   'about.step2.title': 'Adjust the view',
   'about.step2.text':
     'Choose the maximum number of photos, the map mode (dark, light, satellite or relief) and resize the panel: the grid adapts.',
-  'about.step3.title': 'Check 5 sources',
+  'about.step3.title': 'Check 6 sources',
   'about.step3.text':
     'Wikidata, Wikimedia Commons categories and searches, geotagged photos and Openverse, in order of reliability.',
   'about.step4.title': 'Detect and validate faces',
@@ -268,7 +272,7 @@ const en: Dict = {
   'about.builtWith': 'Built with',
   'about.credits':
     'Images from Wikimedia Commons, Wikidata and Openverse, with their licenses and credit. Map by OpenFreeMap on OpenStreetMap data. Satellite and relief by Esri. Borders by Natural Earth. Face detection and validation with MediaPipe. Geocoding with BigDataCloud and OpenStreetMap Nominatim.',
-  'about.coffee': 'Buy me a coffee on Buy Me a Coffee',
+  'about.coffee': 'Buy me a coffee',
   'toast.surprise': '{name} · {note}',
   'toast.geolocationUnsupported': 'Your browser does not allow geolocation',
   'toast.locationError': 'Could not get your location',
