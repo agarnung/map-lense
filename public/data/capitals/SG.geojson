@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Singapore","nameAscii":"Singapore","country":"Singapore","countryCode":"SG","continent":"Asia","adm1":"","adm2":"","tier":0,"level":0,"population":5638700,"lat":1.28967,"lng":103.85007},"geometry":{"type":"Point","coordinates":[103.85007,1.28967]}}]}

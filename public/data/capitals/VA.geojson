@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Vatican City","nameAscii":"Vatican City","country":"Vatican","countryCode":"VA","continent":"Europe","adm1":"","adm2":"","tier":0,"level":0,"population":829,"lat":41.90268,"lng":12.45414},"geometry":{"type":"Point","coordinates":[12.45414,41.90268]}}]}

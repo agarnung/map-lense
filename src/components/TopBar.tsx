@@ -1,0 +1,132 @@
+import {
+  CircleHelp,
+  Coffee,
+  Github,
+  Globe2,
+  Languages,
+  Loader2,
+  LocateFixed,
+  Moon,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
+import { APP, appText } from '../config';
+import { useI18n } from '../i18n';
+import type { Theme } from '../types';
+
+interface TopBarProps {
+  onSurprise: () => void;
+  onLocate: () => void;
+  onAbout: () => void;
+  onSettings: () => void;
+  settingsOpen: boolean;
+  locating: boolean;
+  theme: Theme;
+  onToggleTheme: () => void;
+}
+
+export function TopBar({
+  onSurprise,
+  onLocate,
+  onAbout,
+  onSettings,
+  settingsOpen,
+  locating,
+  theme,
+  onToggleTheme,
+}: TopBarProps) {
+  const { t, lang, setLang } = useI18n();
+  const app = appText(lang);
+
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand__mark">
+          <Globe2 size={19} />
+        </span>
+        <span className="brand__text">
+          <span className="brand__name">{app.name}</span>
+          <span className="brand__tag">beta</span>
+        </span>
+      </div>
+
+      <div className="topbar__actions">
+        <button type="button" className="btn btn--ghost" onClick={onSurprise}>
+          <Sparkles size={15} />
+          <span>{t('topbar.surprise')}</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={onLocate}
+          disabled={locating}
+        >
+          {locating ? (
+            <Loader2 size={15} className="spin" />
+          ) : (
+            <LocateFixed size={15} />
+          )}
+          <span>{t('topbar.locate')}</span>
+        </button>
+        <button
+          type="button"
+          className={`btn ${settingsOpen ? 'btn--primary' : 'btn--ghost'}`}
+          onClick={onSettings}
+          aria-expanded={settingsOpen}
+          title={t('topbar.settingsTitle')}
+        >
+          <SlidersHorizontal size={15} />
+          <span>{t('topbar.settings')}</span>
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onAbout}>
+          <CircleHelp size={15} />
+          <span>{t('topbar.about')}</span>
+        </button>
+        <a
+          className="btn btn--coffee"
+          href={APP.coffee}
+          target="_blank"
+          rel="noreferrer"
+          title={t('topbar.coffeeTitle')}
+        >
+          <Coffee size={15} />
+          <span>{t('topbar.coffee')}</span>
+        </a>
+        <button
+          type="button"
+          className="btn btn--ghost btn--lang"
+          onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+          aria-label={t('topbar.language')}
+          title={t('topbar.language')}
+        >
+          <Languages size={15} />
+          <span>{lang.toUpperCase()}</span>
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onToggleTheme}
+          aria-label={
+            theme === 'dark' ? t('topbar.themeLight') : t('topbar.themeDark')
+          }
+          title={
+            theme === 'dark' ? t('topbar.themeLight') : t('topbar.themeDark')
+          }
+        >
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+        <a
+          className="icon-button"
+          href={APP.github}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t('topbar.github')}
+          title={t('topbar.github')}
+        >
+          <Github size={17} />
+        </a>
+      </div>
+    </header>
+  );
+}

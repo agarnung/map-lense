@@ -1,0 +1,227 @@
+import { cached } from './cache';
+import { fetchJson, withQuery } from './http';
+
+const SPARQL_ENDPOINT = 'https://query.wikidata.org/sparql';
+const WD_API = 'https://www.wikidata.org/w/api.php';
+const CACHE_TTL = 1000 * 60 * 60 * 24 * 7;
+
+type SparqlBinding = Record<string, { value: string } | undefined>;
+
+interface SparqlResponse {
+  results?: { bindings?: SparqlBinding[] };
+}
+
+interface WdSearchResult {
+  id: string;
+  label?: string;
+  description?: string;
+}
+
+export interface WikidataPerson {
+  qid: string;
+  name: string;
+  fileName: string;
+  dob?: string;
+}
+
+export async function sparql<T extends SparqlBinding>(
+  query: string,
+  signal?: AbortSignal,
+): Promise<T[]> {
+  const url = withQuery(SPARQL_ENDPOINT, { query, format: 'json' });
+  const data = await fetchJson<SparqlResponse>(url, {
+    signal,
+    timeout: 12000,
+    headers: { Accept: 'application/sparql-results+json' },
+  });
+  return (data.results?.bindings ?? []) as T[];
+}
+
+export async function searchEntities(
+  search: string,
+  signal?: AbortSignal,
+): Promise<WdSearchResult[]> {
+  const url = withQuery(WD_API, {
+    action: 'wbsearchentities',
+    format: 'json',
+    origin: '*',
+    search,
+    language: 'en',
+    uselang: 'en',
+    limit: 6,
+    type: 'item',
+  });
+  const data = await fetchJson<{ search?: WdSearchResult[] }>(url, {
+    signal,
+    timeout: 12000,
+  });
+  return data.search ?? [];
+}
+
+const KIND_HINTS: Record<string, string[]> = {
+  country: [
+    'country',
+    'sovereign state',
+    'island country',
+    'republic',
+    'kingdom',
+    'nation',
+    'state in',
+  ],
+  region: [
+    'state',
+    'province',
+    'region',
+    'administrative',
+    'department',
+    'governorate',
+    'county',
+    'district',
+    'prefecture',
+  ],
+  city: ['city', 'town', 'municipality', 'capital', 'village', 'settlement', 'commune'],
+  continent: ['continent'],
+};
+
+export async function resolvePlaceQid(
+  name: string,
+  kind: string,
+  country: string | undefined,
+  signal?: AbortSignal,
+): Promise<string | undefined> {
+  if (!name) return undefined;
+  const key = `wd:qid:${kind}:${name}:${country ?? ''}`;
+  return cached(key, CACHE_TTL, async () => {
+    const attempts = [country ? `${name} ${country}` : name, name].filter(
+      (value, index, all) => all.indexOf(value) === index,
+    );
+    const hints = KIND_HINTS[kind] ?? [];
+    for (const attempt of attempts) {
+      let results: WdSearchResult[] = [];
+      try {
+        results = await searchEntities(attempt, signal);
+      } catch {
+        continue;
+      }
+      const scored = results
+        .map((result) => {
+          const description = (result.description ?? '').toLowerCase();
+          let score = 0;
+          if (result.label?.toLowerCase() === name.toLowerCase()) score += 4;
+          for (const hint of hints) if (description.includes(hint)) score += 3;
+          if (country && description.includes(country.toLowerCase())) score += 2;
+          if (description.includes('disambiguation')) score -= 4;
+          if (description.includes('family name')) score -= 3;
+          if (description.includes('given name')) score -= 3;
+          if (description.includes('wikimedia')) score -= 2;
+          return { result, score };
+        })
+        .sort((a, b) => b.score - a.score);
+      const best = scored[0];
+      if (best && best.score >= 2) return best.result.id;
+    }
+    return undefined;
+  });
+}
+
+export async function isCapitalOf(
+  qid: string | undefined,
+  parents: (string | undefined)[],
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const targets = [...new Set(parents.filter((p): p is string => !!p))];
+  if (!qid || targets.length === 0) return false;
+  const key = `wd:capital:${qid}:${[...targets].sort().join(',')}`;
+  return cached(key, CACHE_TTL, async () => {
+    const query = `SELECT ?parent WHERE { wd:${qid} wdt:P1376 ?parent. }`;
+    try {
+      const rows = await sparql<{ parent?: { value: string } }>(query, signal);
+      const set = new Set(targets);
+      return rows.some((row) => {
+        const parent = row.parent?.value.split('/').pop();
+        return !!parent && set.has(parent);
+      });
+    } catch {
+      return false;
+    }
+  });
+}
+
+export async function fetchDemonyms(
+  qids: (string | undefined)[],
+  signal?: AbortSignal,
+): Promise<Record<string, string>> {
+  const unique = [...new Set(qids.filter((qid): qid is string => !!qid))];
+  if (unique.length === 0) return {};
+  const key = `wd:demonyms:${[...unique].sort().join(',')}`;
+  return cached(key, CACHE_TTL, async () => {
+    const values = unique.map((qid) => `wd:${qid}`).join(' ');
+    const query = `SELECT ?place ?demonym WHERE { VALUES ?place { ${values} } ?place wdt:P1549 ?demonym. FILTER(LANG(?demonym)="en") }`;
+    try {
+      const rows = await sparql<{
+        place?: { value: string };
+        demonym?: { value: string };
+      }>(query, signal);
+      const out: Record<string, string> = {};
+      for (const row of rows) {
+        const qid = row.place?.value.split('/').pop();
+        const demonym = row.demonym?.value;
+        if (qid && demonym) out[qid] = demonym;
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  });
+}
+
+export async function fetchPeopleBornIn(
+  qid: string,
+  limit = 60,
+  signal?: AbortSignal,
+): Promise<WikidataPerson[]> {
+  const key = `wd:people:${qid}:${limit}`;
+  return cached(key, CACHE_TTL, async () => {
+    const query = `SELECT ?person ?personLabel ?image ?dob WHERE {
+      ?person wdt:P31 wd:Q5; wdt:P19 wd:${qid}; wdt:P18 ?image.
+      OPTIONAL { ?person wdt:P569 ?dob. }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    } LIMIT ${limit}`;
+    const rows = await sparql<{
+      person?: { value: string };
+      personLabel?: { value: string };
+      image?: { value: string };
+      dob?: { value: string };
+    }>(query, signal);
+    const seen = new Set<string>();
+    const people: WikidataPerson[] = [];
+    for (const row of rows) {
+      const imageUrl = row.image?.value;
+      if (!imageUrl) continue;
+      const fileName = fileNameFromCommonsUrl(imageUrl);
+      if (!fileName) continue;
+      const key = fileName.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      people.push({
+        qid: row.person?.value.split('/').pop() ?? '',
+        name: row.personLabel?.value ?? '',
+        fileName,
+        dob: row.dob?.value,
+      });
+    }
+    return people;
+  });
+}
+
+export function fileNameFromCommonsUrl(url: string): string | undefined {
+  const marker = '/Special:FilePath/';
+  const index = url.indexOf(marker);
+  if (index === -1) return undefined;
+  const raw = url.slice(index + marker.length).split('?')[0];
+  try {
+    return decodeURIComponent(raw).replace(/_/g, ' ');
+  } catch {
+    return raw.replace(/_/g, ' ');
+  }
+}

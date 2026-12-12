@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Port-aux-Français","nameAscii":"Port-aux-Francais","country":"French Southern Territories","countryCode":"TF","continent":"Antarctica","adm1":"Kerguelen","adm2":"","tier":0,"level":0,"population":45,"lat":-49.34916,"lng":70.21937},"geometry":{"type":"Point","coordinates":[70.21937,-49.34916]}}]}

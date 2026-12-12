@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.local
+.vite
+public/mediapipe
+public/models/*.tflite
+public/models/*.task
+video-edit/build
+video-edit/audio

@@ -1,0 +1,37 @@
+{
+  "name": "world-faces",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Rostros del Mundo — un mapa interactivo para descubrir cómo son las personas de cada lugar.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "assets": "node scripts/prepare-assets.mjs",
+    "data": "node scripts/generate-countries.mjs",
+    "predev": "npm run assets",
+    "prebuild": "npm run assets",
+    "capitals": "node scripts/generate-capitals.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "geojson-antimeridian-cut": "^0.1.0",
+    "lucide-react": "^0.468.0",
+    "maplibre-gl": "^4.7.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/topojson-client": "^3.1.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

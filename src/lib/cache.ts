@@ -1,0 +1,41 @@
+const PREFIX = 'world-faces:v2:';
+
+interface CacheEntry<T> {
+  t: number;
+  v: T;
+}
+
+export function cacheGet<T>(key: string, ttlMs: number): T | undefined {
+  try {
+    const raw = localStorage.getItem(PREFIX + key);
+    if (!raw) return undefined;
+    const entry = JSON.parse(raw) as CacheEntry<T>;
+    if (Date.now() - entry.t > ttlMs) {
+      localStorage.removeItem(PREFIX + key);
+      return undefined;
+    }
+    return entry.v;
+  } catch {
+    return undefined;
+  }
+}
+
+export function cacheSet<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify({ t: Date.now(), v: value }));
+  } catch {
+    // Storage full or unavailable — caching is best effort.
+  }
+}
+
+export async function cached<T>(
+  key: string,
+  ttlMs: number,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const hit = cacheGet<T>(key, ttlMs);
+  if (hit !== undefined) return hit;
+  const value = await fn();
+  cacheSet(key, value);
+  return value;
+}

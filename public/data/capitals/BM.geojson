@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Hamilton","nameAscii":"Hamilton","country":"Bermuda","countryCode":"BM","continent":"North America","adm1":"Hamilton city","adm2":"","tier":0,"level":0,"population":902,"lat":32.2949,"lng":-64.78303},"geometry":{"type":"Point","coordinates":[-64.78303,32.2949]}}]}

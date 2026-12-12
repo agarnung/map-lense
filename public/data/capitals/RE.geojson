@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Saint-Denis","nameAscii":"Saint-Denis","country":"Reunion","countryCode":"RE","continent":"Africa","adm1":"Reunion","adm2":"Réunion","tier":0,"level":0,"population":154765,"lat":-20.88231,"lng":55.4504},"geometry":{"type":"Point","coordinates":[55.4504,-20.88231]}}]}

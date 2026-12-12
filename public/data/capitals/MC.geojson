@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Monaco","nameAscii":"Monaco","country":"Monaco","countryCode":"MC","continent":"Europe","adm1":"Municipality of Monaco","adm2":"","tier":0,"level":0,"population":32965,"lat":43.73718,"lng":7.42145},"geometry":{"type":"Point","coordinates":[7.42145,43.73718]}}]}
