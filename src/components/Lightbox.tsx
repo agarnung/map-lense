@@ -39,6 +39,7 @@ export function Lightbox({
   const [src, setSrc] = useState(() => hiResSource(item));
   const meta = SOURCES[item.source];
   const source = sourceText(meta, lang);
+  const title = item.personName || item.commonName || item.title;
 
   useEffect(() => {
     setSrc(hiResSource(item));
@@ -90,7 +91,7 @@ export function Lightbox({
           <div className="lightbox__frame">
             <img
               src={src}
-              alt={item.personName || item.title}
+              alt={title}
               onError={() => {
                 if (src !== item.thumbUrl) setSrc(item.thumbUrl);
               }}
@@ -138,30 +139,62 @@ export function Lightbox({
           <span className="lightbox__eyebrow" style={{ color: meta.accent }}>
             {t('lightbox.source', { tier: meta.tier, name: source.name })}
           </span>
-          <h3 className="lightbox__title">{item.personName || item.title}</h3>
+          <h3 className="lightbox__title">{title}</h3>
           <p className="lightbox__scope">{item.scopeLabel}</p>
 
           <dl className="lightbox__facts">
-            <div>
-              <dt>{t('lightbox.faces')}</dt>
-              <dd>
-                {item.face && item.face.count > 0 ? (
-                  <span className="inline-icon">
-                    <ScanFace size={14} /> {item.face.count}
-                  </span>
-                ) : item.status === 'unverified' ? (
-                  <span className="inline-icon">
-                    <ShieldQuestion size={14} /> {t('lightbox.unverified')}
-                  </span>
-                ) : (
-                  t('lightbox.none')
-                )}
-              </dd>
-            </div>
+            {item.scientificName && (
+              <div>
+                <dt>{t('lightbox.scientific')}</dt>
+                <dd>{item.scientificName}</dd>
+              </div>
+            )}
+            {item.observedAt && (
+              <div>
+                <dt>{t('lightbox.observed')}</dt>
+                <dd>{item.observedAt}</dd>
+              </div>
+            )}
+            {item.subtitle && (
+              <div>
+                <dt>{t('lightbox.place')}</dt>
+                <dd>{item.subtitle}</dd>
+              </div>
+            )}
+            {item.contentType === 'faces' && (
+              <div>
+                <dt>{t('lightbox.faces')}</dt>
+                <dd>
+                  {item.face && item.face.count > 0 ? (
+                    <span className="inline-icon">
+                      <ScanFace size={14} /> {item.face.count}
+                    </span>
+                  ) : item.status === 'unverified' ? (
+                    <span className="inline-icon">
+                      <ShieldQuestion size={14} /> {t('lightbox.unverified')}
+                    </span>
+                  ) : (
+                    t('lightbox.none')
+                  )}
+                </dd>
+              </div>
+            )}
             {item.license && (
               <div>
                 <dt>{t('lightbox.license')}</dt>
-                <dd>{item.license}</dd>
+                <dd>
+                  {item.licenseUrl ? (
+                    <a
+                      href={item.licenseUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {item.license}
+                    </a>
+                  ) : (
+                    item.license
+                  )}
+                </dd>
               </div>
             )}
             {item.credit && (
