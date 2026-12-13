@@ -2093,6 +2093,47 @@ a {
 
 /* ---------- Responsive ---------- */
 
+@media (max-width: 1100px) {
+  .topbar__actions .btn span {
+    display: none;
+  }
+
+  .topbar__actions .btn {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand {
+    display: none;
+  }
+
+  .topbar__actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .topbar__actions .btn {
+    padding: 7px 8px;
+  }
+
+  .topbar__actions .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .modal {
+    padding: 16px;
+  }
+
+  .modal__content,
+  .modal__content--settings,
+  .modal__content--search {
+    width: min(560px, calc(100vw - 32px));
+  }
+}
+
 @media (max-width: 900px) {
   .panel {
     top: auto;

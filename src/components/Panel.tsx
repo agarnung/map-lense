@@ -83,6 +83,7 @@ export function Panel({
     if (!dragRef.current) return;
     const delta = dragRef.current.x - event.clientX;
     const next = Math.max(320, Math.min(760, dragRef.current.width + delta));
+    widthRef.current = next;
     setWidth(next);
   };
 

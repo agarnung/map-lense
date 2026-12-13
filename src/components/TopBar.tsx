@@ -55,7 +55,13 @@ export function TopBar({
       </div>
 
       <div className="topbar__actions">
-        <button type="button" className="btn btn--ghost" onClick={onSurprise}>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={onSurprise}
+          aria-label={t('topbar.surprise')}
+          title={t('topbar.surprise')}
+        >
           <Sparkles size={15} />
           <span>{t('topbar.surprise')}</span>
         </button>
@@ -64,6 +70,8 @@ export function TopBar({
           className="btn btn--ghost"
           onClick={onLocate}
           disabled={locating}
+          aria-label={t('topbar.locate')}
+          title={t('topbar.locate')}
         >
           {locating ? (
             <Loader2 size={15} className="spin" />
@@ -76,6 +84,7 @@ export function TopBar({
           type="button"
           className="btn btn--ghost"
           onClick={onSearch}
+          aria-label={t('topbar.searchTitle')}
           title={t('topbar.searchTitle')}
         >
           <Search size={15} />
@@ -86,12 +95,19 @@ export function TopBar({
           className={`btn ${settingsOpen ? 'btn--primary' : 'btn--ghost'}`}
           onClick={onSettings}
           aria-expanded={settingsOpen}
+          aria-label={t('topbar.settingsTitle')}
           title={t('topbar.settingsTitle')}
         >
           <SlidersHorizontal size={15} />
           <span>{t('topbar.settings')}</span>
         </button>
-        <button type="button" className="btn btn--ghost" onClick={onAbout}>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={onAbout}
+          aria-label={t('topbar.about')}
+          title={t('topbar.about')}
+        >
           <CircleHelp size={15} />
           <span>{t('topbar.about')}</span>
         </button>
@@ -100,6 +116,7 @@ export function TopBar({
           href={APP.coffee}
           target="_blank"
           rel="noreferrer"
+          aria-label={t('topbar.coffeeTitle')}
           title={t('topbar.coffeeTitle')}
         >
           <Coffee size={15} />
