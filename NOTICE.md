@@ -1,6 +1,6 @@
 # Avisos y atribuciones
 
-Rostros del Mundo (código) se distribuye bajo licencia MIT. Ver [LICENSE](LICENSE).
+MapLense (código; antes Rostros del Mundo) se distribuye bajo licencia MIT. Ver [LICENSE](LICENSE).
 
 ## Datos y servicios de mapas
 
@@ -20,6 +20,8 @@ Rostros del Mundo (código) se distribuye bajo licencia MIT. Ver [LICENSE](LICEN
   https://www.bigdatacloud.com/
 - **Nominatim / OpenStreetMap** — geocodificación inversa de respaldo (ODbL).
   https://nominatim.org/
+- **Photon** — búsqueda de lugares por texto, dirección y coordenadas sobre
+  datos de OpenStreetMap (ODbL). https://photon.komoot.io/
 
 ## Imágenes y datos asociados
 
@@ -28,6 +30,10 @@ Rostros del Mundo (código) se distribuye bajo licencia MIT. Ver [LICENSE](LICEN
 - **Wikidata** — datos estructurados (CC0). https://www.wikidata.org/
 - **Openverse** — buscador de imágenes Creative Commons; cada imagen conserva su
   licencia. https://openverse.org/
+- **iNaturalist** — observaciones de fauna y flora; cada foto conserva su licencia
+  y autoría. https://www.inaturalist.org/
+- **GBIF** — registros de biodiversidad; cada imagen conserva su licencia y
+  titularidad. https://www.gbif.org/
 
 ## Software
 

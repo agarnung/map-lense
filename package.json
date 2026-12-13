@@ -1,9 +1,9 @@
 {
-  "name": "world-faces",
+  "name": "maplense",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Rostros del Mundo — un mapa interactivo para descubrir cómo son las personas de cada lugar.",
+  "description": "MapLense — un atlas visual interactivo de rostros, lugares, naturaleza y comida.",
   "license": "MIT",
   "scripts": {
     "dev": "vite",

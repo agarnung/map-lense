@@ -1,38 +1,39 @@
-# Rostros del Mundo
+# MapLense
 
-> Un atlas humano interactivo: recorre el mapa, haz clic en cualquier lugar y
-> descubre cómo son sus personas.
+> Un atlas visual interactivo: recorre el mapa, haz clic en cualquier lugar y
+> descubre sus rostros, lugares y paisajes.
 
 <a href="https://buymeacoffee.com/agarnung"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-agarnung-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee" height="28"></a>
 
 ![Vista de la aplicación](docs/preview.png)
 
-**Rostros del Mundo** es una aplicación 100 % estática (sin backend) que, al hacer
-clic en un punto del mapa, resuelve su jerarquía administrativa y busca fotografías
-de personas de ese lugar en varias fuentes públicas, ordenadas por fiabilidad. Cada
-foto pasa por un detector de caras que se ejecuta **en tu navegador**: se recorta el
-rostro principal, se descartan las imágenes sin personas y se puntúa la calidad.
+**MapLense** es una aplicación 100 % estática (sin backend) que, al hacer clic en
+un punto del mapa, resuelve su jerarquía administrativa y busca fotografías de ese
+lugar en varias fuentes públicas, ordenadas por fiabilidad. Puedes elegir **Rostros**,
+**Lugares**, **Naturaleza** o **Comida**. En modo rostros,
+cada foto pasa por un detector de caras que se ejecuta **en tu navegador**: se recorta
+el rostro principal, se descartan las imágenes sin personas y se puntúa la calidad.
 
 La idea nace de una duda sencilla: *¿cómo serán las personas de India según la
 región?* La respuesta se construye con capas de búsqueda en cascada, no con una sola
-consulta.
+consulta. El nombre anterior, **Rostros del Mundo**, sigue vivo como modo de rostros.
 
 ## Vídeo demo
 
 <video
-  src="https://github.com/agarnung/world-faces/raw/main/video-edit/rostros-del-mundo-demo.mp4"
+  src="https://github.com/agarnung/world-faces/raw/main/video-edit/maplense-demo.mp4"
   poster="https://github.com/agarnung/world-faces/raw/main/video-edit/thumbnail.png"
   controls
   playsinline
   width="100%"
 ></video>
 
-[![Vídeo demo](video-edit/thumbnail.png)](video-edit/rostros-del-mundo-demo.mp4)
+[![Vídeo demo](video-edit/thumbnail.png)](video-edit/maplense-demo.mp4)
 
-Vídeo de **2:04** que explica el proyecto y muestra uso real: India, España,
-Jaipur, granularidad, ajustes (máximo de fotos y mapa base), satélite/relieve,
-fuentes, detección de caras y resultados. Subtítulos en
-`video-edit/rostros-del-mundo-demo.es.srt`. Ver
+Vídeo de **~2:11** que presenta MapLense y sus casos de uso: búsqueda de
+lugares, rostros de Cusco, naturaleza, comida de Jaipur, lugares, granularidad,
+mapas base, ficha de foto, móvil y privacidad. Subtítulos en
+`video-edit/maplense-demo.es.srt`. Ver
 [`video-edit/README.md`](video-edit/README.md) para regenerarlo.
 
 Si el reproductor no aparece en GitHub, abre el vídeo desde la miniatura o
@@ -40,21 +41,19 @@ descárgalo desde [`video-edit/`](video-edit/).
 
 ## Capturas reales
 
-| Inicio | España |
+| Inicio | Buscar lugar |
 |---|---|
-| ![Inicio](docs/screenshots/01-home.png) | ![España](docs/screenshots/02-spain.png) |
-| **Jaipur** | **India** |
-| ![Jaipur](docs/screenshots/03-jaipur.png) | ![India](docs/screenshots/10-india.png) |
-| **Continente** | **Ficha con caja de cara** |
-| ![Continente](docs/screenshots/04-continent.png) | ![Ficha](docs/screenshots/05-lightbox.png) |
-| **Móvil** | **Cómo funciona** |
-| ![Móvil](docs/screenshots/06-mobile.png) | ![Cómo funciona](docs/screenshots/07-about.png) |
-| **Ajustes** | **Satélite** |
-| ![Ajustes](docs/screenshots/15-settings.png) | ![Satélite](docs/screenshots/12-satellite.png) |
-| **Tema claro e inglés** | **Relieve** |
-| ![Tema claro](docs/screenshots/13-light.png) | ![Relieve](docs/screenshots/14-relief.png) |
-| **Provincia** | **Móvil** |
-| ![Provincia](docs/screenshots/16-province.png) | ![Móvil](docs/screenshots/06-mobile.png) |
+| ![Inicio](docs/screenshots/01-home.png) | ![Buscar lugar](docs/screenshots/02-search.png) |
+| **Rostros de Cusco** | **Naturaleza de Cusco** |
+| ![Rostros](docs/screenshots/03-cusco-mixed.png) | ![Naturaleza](docs/screenshots/08-nature.png) |
+| **Comida de Jaipur** | **Lugares de Cusco** |
+| ![Comida](docs/screenshots/09-food.png) | ![Lugares](docs/screenshots/10-places.png) |
+| **Ajustes y fuentes** | **Ficha con caja de cara** |
+| ![Ajustes](docs/screenshots/04-settings.png) | ![Ficha](docs/screenshots/05-lightbox.png) |
+| **Satélite** | **Cómo funciona** |
+| ![Satélite](docs/screenshots/06-satellite.png) | ![Cómo funciona](docs/screenshots/07-about.png) |
+| **Móvil** | **Mapa y contenido** |
+| ![Móvil](docs/screenshots/11-mobile.png) | ![Inicio](docs/screenshots/01-home.png) |
 
 ## Apoya el proyecto
 
@@ -84,7 +83,8 @@ canales, las reglas de cada comunidad y los mensajes listos para copiar.
   lateral, las tarjetas se recolocan solas.
 - **Resaltado según granularidad**: con continente se ilumina el continente
   completo; con país, región, provincia o ciudad se ilumina el país del punto.
-- **Seis fuentes en cascada**, ordenadas por fiabilidad y conmutables.
+- **Ocho fuentes en cascada**, ordenadas por fiabilidad y conmutables.
+- **Cuatro tipos de contenido**: Rostros, Lugares, Naturaleza (fauna y flora) y Comida.
 - **Detección y validación de caras en el navegador** con MediaPipe (BlazeFace +
   FaceLandmarker). Sin subir imágenes a ningún servidor.
 - **Filtro de falsos positivos**: se descartan edificios, estatuas, dibujos,
@@ -95,9 +95,13 @@ canales, las reglas de cada comunidad y los mensajes listos para copiar.
 - **Orden configurable**: variedad (mezcla fuentes), calidad o aleatorio.
 - **Enlaces profundos**: cada búsqueda actualiza el hash de la URL, p. ej.
   `#26.9124,75.7873,city`, para compartir el lugar exacto.
-- **«Sorpréndeme»** y **«Mi ubicación»**.
+- **«Sorpréndeme»**, **«Mi ubicación»** y **«Buscar lugar»** por ciudad,
+  dirección o coordenadas (Photon/OpenStreetMap).
 - **Caché local** de resultados (7 días) para acelerar búsquedas repetidas.
+- **Deduplicación** de imágenes entre fuentes y tipos de contenido.
 - **Diseño responsive** con panel lateral en escritorio y hoja inferior en móvil.
+- **Navegación con teclado**: WASD o flechas para moverte y `+`/`−` para zoom,
+  incluso a la vez.
 
 ---
 
@@ -110,26 +114,31 @@ El flujo tiene cinco etapas visibles en la interfaz:
    Wikidata.
 2. **Entidades** — se resuelven los identificadores de Wikidata que falten y se
    obtienen los gentilicios en inglés (`Indian`, `Rajasthani`, `Jaipuri`…).
-3. **Fuentes** — se lanzan en paralelo las fuentes activas para la entidad
-   principal y, en ciudad/región, para sus entidades superiores como respaldo.
+3. **Fuentes** — se lanzan en paralelo las fuentes activas para el tipo de
+   contenido elegido: rostros, lugares, naturaleza o comida.
 4. **Fotos** — se resuelven miniaturas, autoría y licencia de cada archivo de
-   Wikimedia Commons.
-5. **Caras** — MediaPipe detecta rostros con los modelos de corto y largo alcance,
-   los valida con FaceLandmarker sobre el recorte, descarta falsos positivos y
-   puntúa la calidad.
+   Wikimedia Commons, iNaturalist, GBIF u Openverse.
+5. **Contenido** — MediaPipe detecta y valida rostros; naturaleza y comida usan
+   filtros de texto, lugar y licencia; los lugares se validan por categoría y
+   coordenadas.
 
 ### Fuentes, de mayor a menor fiabilidad
 
-| # | Fuente | Qué aporta | Fiabilidad |
-|---|--------|------------|------------|
-| 1 | **Personas notables** (Wikidata) | Personas nacidas en el lugar, con foto y nombre (`P19` + `P18`). | Máxima: la persona nació allí. |
-| 2 | **Categoría de Commons** | Archivos de categorías como `People of India`, `People of Rajasthan` o `People of Jaipur`. | Muy alta: curaduría humana. |
-| 3 | **Búsqueda en Commons** | Consultas con nombre del lugar, gentilicio, «portrait», «faces» y «people». | Alta cobertura; el detector filtra. |
-| 4 | **Fotos cercanas** (geosearch) | Archivos geolocalizados en un radio alrededor del punto. | Media: gente del entorno. |
-| 5 | **Openverse** | Buscador abierto de imágenes Creative Commons. | Último recurso. |
+| # | Fuente | Qué aporta | Tipos |
+|---|--------|------------|-------|
+| 1 | **Personas notables** (Wikidata) | Personas nacidas en el lugar, con foto y nombre (`P19` + `P18`). | Rostros |
+| 2 | **iNaturalist** | Observaciones de fauna y flora con foto, licencia y lugar. | Naturaleza |
+| 3 | **GBIF** | Registros de biodiversidad con imagen y licencia. | Naturaleza |
+| 4 | **Categoría de Commons** | Archivos de categorías como `People of India`, `Landscapes of Jaipur`, `Flora of Kenya` o `Cuisine of Niger`. | Todos |
+| 5 | **Wikipedia** | Imágenes contextuales del artículo del lugar. | Rostros y lugares |
+| 6 | **Búsqueda en Commons** | Consultas por nombre, gentilicio, retrato, paisaje, fauna o comida. | Todos |
+| 7 | **Fotos cercanas** (geosearch) | Archivos geolocalizados en un radio alrededor del punto. | Todos |
+| 8 | **Openverse** | Buscador abierto de imágenes Creative Commons. | Todos |
 
 Las fuentes se pueden desactivar por separado. Además:
 
+- **Contenido múltiple**: puedes activar Rostros, Lugares, Naturaleza o Comida
+  a la vez; siempre debe quedar al menos uno.
 - **Solo con caras**: oculta las imágenes sin una cara detectada.
 - **Escaneo profundo**: si el modelo de corto alcance no encuentra caras, prueba
   el de rango completo (grupos, gente a distancia).
@@ -146,8 +155,8 @@ Las fuentes se pueden desactivar por separado. Además:
 - Se ejecuta en **CPU** para máxima compatibilidad; el análisis es progresivo y por lotes.
 - Para cada foto se calcula: número de caras validadas, confianza, área del rostro y
   orientación; el recorte del rostro principal se genera en un `<canvas>` local.
-- Las imágenes de Wikimedia Commons permiten CORS; las de Openverse se sirven mediante
-  un proxy de imagen con CORS, así que el análisis de píxeles funciona sin backend.
+- Las miniaturas de Wikimedia Commons, iNaturalist, GBIF y Openverse permiten CORS,
+  así que el análisis de píxeles funciona sin backend.
 - El detector de rango completo solo se ejecuta si el de corto alcance no valida nada,
   para encontrar personas pequeñas en fotos de grupo sin penalizar el resto.
 
@@ -184,8 +193,10 @@ entorno y Openverse, sin que una sola fuente lo domine. También puedes ordenar 
 - **React + TypeScript + Vite**
 - **MapLibre GL JS** con estilo y tiles de **OpenFreeMap**
 - **MediaPipe Tasks Vision** para detección de caras
-- **Wikimedia Commons / Wikidata / Openverse** como fuentes de imágenes
+- **Wikimedia Commons / Wikidata / iNaturalist / GBIF / Openverse** como fuentes
+  de imágenes y biodiversidad
 - **BigDataCloud** y **OpenStreetMap Nominatim** para geocodificación inversa
+- **Photon** sobre OpenStreetMap para buscar lugares por texto, dirección o coordenadas
 - **Natural Earth** (vía `world-atlas`) para las fronteras del mapa
 
 No hay servidor propio: todo ocurre en el cliente.
@@ -238,7 +249,7 @@ El proyecto incluye `.github/workflows/deploy.yml`. Pasos:
    ```bash
    git init
    git add .
-   git commit -m "Rostros del Mundo"
+   git commit -m "MapLense"
    git branch -M main
    git remote add origin https://github.com/agarnung/world-faces.git
    git push -u origin main
