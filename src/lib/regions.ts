@@ -1,5 +1,5 @@
 import { fetchJson } from './http';
-import { samePlaceName } from './geo';
+import { containsPlaceName, countryIso3, samePlaceName } from './geo';
 import type { PlaceContext, Scope } from '../types';
 
 export interface RegionFeature {
@@ -18,16 +18,38 @@ export const EMPTY_REGIONS: RegionCollection = {
   features: [],
 };
 
-let regionsPromise: Promise<RegionCollection> | null = null;
+let worldRegionsPromise: Promise<RegionCollection> | null = null;
+let worldProvincesPromise: Promise<RegionCollection> | null = null;
+let continentsPromise: Promise<RegionCollection> | null = null;
 
 export function loadWorldRegions(): Promise<RegionCollection> {
-  if (!regionsPromise) {
-    regionsPromise = fetchJson<RegionCollection>(
+  if (!worldRegionsPromise) {
+    worldRegionsPromise = fetchJson<RegionCollection>(
       `${import.meta.env.BASE_URL}data/regions.geojson`,
       { timeout: 60000 },
     ).catch(() => EMPTY_REGIONS);
   }
-  return regionsPromise;
+  return worldRegionsPromise;
+}
+
+export function loadContinents(): Promise<RegionCollection> {
+  if (!continentsPromise) {
+    continentsPromise = fetchJson<RegionCollection>(
+      `${import.meta.env.BASE_URL}data/continents.geojson`,
+      { timeout: 30000 },
+    ).catch(() => EMPTY_REGIONS);
+  }
+  return continentsPromise;
+}
+
+export function loadWorldProvinces(): Promise<RegionCollection> {
+  if (!worldProvincesPromise) {
+    worldProvincesPromise = fetchJson<RegionCollection>(
+      `${import.meta.env.BASE_URL}data/provinces.geojson`,
+      { timeout: 90000 },
+    ).catch(() => EMPTY_REGIONS);
+  }
+  return worldProvincesPromise;
 }
 
 export function selectRegions(
@@ -37,19 +59,28 @@ export function selectRegions(
 ): RegionFeature[] {
   const title = scope?.title ?? '';
   const code = place?.regionCode ?? '';
+  const shapeId = place?.regionShapeId ?? '';
+  const country = countryIso3(place?.countryCode ?? '');
   return data.features.map((feature) => {
     const props = feature.properties ?? {};
-    const iso = String(props.iso_3166_2 ?? '');
-    const name = String(props.name ?? '');
-    const nameEn = String(props.name_en ?? '');
+    const iso = String(props.shapeISO ?? props.iso_3166_2 ?? '');
+    const name = String(props.shapeName ?? props.name ?? '');
+    const nameEn = String(props.name_en ?? props.shapeName ?? '');
+    const id = String(props.shapeID ?? '');
+    const group = String(props.shapeGroup ?? '');
+    const inCountry = !country || !group || group === country;
     return {
       ...feature,
       properties: {
         ...props,
         selected:
-          (code.length > 0 && iso === code) ||
-          samePlaceName(name, title) ||
-          samePlaceName(nameEn, title),
+          inCountry &&
+          ((shapeId.length > 0 && id === shapeId) ||
+            (code.length > 0 && iso === code) ||
+            samePlaceName(name, title) ||
+            samePlaceName(nameEn, title) ||
+            containsPlaceName(name, title) ||
+            containsPlaceName(title, name)),
       },
     };
   });

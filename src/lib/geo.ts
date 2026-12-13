@@ -3,7 +3,13 @@ import { continentGroup } from '../config';
 import { t, tContinent, tSubregion } from '../i18n';
 import { cached } from './cache';
 import { abortError, fetchJson, isAbort, withQuery } from './http';
-import type { Granularity, PlaceContext, Scope, ScopeEntry } from '../types';
+import type {
+  Granularity,
+  MapPick,
+  PlaceContext,
+  Scope,
+  ScopeEntry,
+} from '../types';
 
 const GEO_TTL = 1000 * 60 * 60 * 24 * 30;
 
@@ -152,6 +158,120 @@ export function countryIso3(code: string): string {
   return match?.iso3 ?? '';
 }
 
+export function countryByIso3(code: string): CountryInfo | undefined {
+  if (!code) return undefined;
+  const target = code.toLowerCase();
+  return COUNTRIES.find((c) => c.iso3.toLowerCase() === target);
+}
+
+function normalizeName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export function countryByName(name: string): CountryInfo | undefined {
+  if (!name) return undefined;
+  const target = normalizeName(name);
+  return (
+    COUNTRIES.find((c) => normalizeName(c.name) === target) ??
+    COUNTRIES.find((c) => normalizeName(c.name).includes(target)) ??
+    COUNTRIES.find((c) => target.includes(normalizeName(c.name)))
+  );
+}
+
+export function distanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number,
+): number {
+  const rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad;
+  const dLng = (lng2 - lng1) * rad;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function applyMapPick(
+  ctx: PlaceContext,
+  pick?: MapPick | null,
+): PlaceContext {
+  if (!pick) return ctx;
+  const next: PlaceContext = { ...ctx };
+  const country = pick.countryCode
+    ? countryByIso3(pick.countryCode)
+    : pick.kind === 'country'
+      ? countryByName(pick.name)
+      : undefined;
+  if (pick.kind === 'country') {
+    next.country = pick.name || country?.name || next.country;
+    next.countryCode = country?.iso ?? pick.iso ?? next.countryCode;
+    next.continent = pick.continent ?? country?.continent ?? next.continent;
+    next.countryQid = undefined;
+    next.region = undefined;
+    next.regionQid = undefined;
+    next.regionCode = undefined;
+    next.regionShapeId = undefined;
+    next.province = undefined;
+    next.provinceQid = undefined;
+    next.provinceCode = undefined;
+    next.provinceShapeId = undefined;
+    next.city = undefined;
+    next.cityQid = undefined;
+    next.locality = undefined;
+    return next;
+  }
+  if (country) {
+    const countryChanged =
+      !!next.countryCode && next.countryCode.toUpperCase() !== country.iso;
+    next.country = country.name;
+    next.countryCode = country.iso;
+    next.continent = country.continent;
+    if (countryChanged) {
+      next.countryQid = undefined;
+      next.region = undefined;
+      next.regionQid = undefined;
+      next.regionCode = undefined;
+      next.regionShapeId = undefined;
+      next.provinceQid = undefined;
+      next.provinceShapeId = undefined;
+      next.cityQid = undefined;
+    }
+  }
+  if (pick.kind === 'region') {
+    next.region = pick.name;
+    next.regionCode = pick.iso || undefined;
+    next.regionShapeId = pick.shapeId;
+    next.regionQid = undefined;
+    next.province = undefined;
+    next.provinceQid = undefined;
+    next.provinceCode = undefined;
+    next.provinceShapeId = undefined;
+    next.city = undefined;
+    next.cityQid = undefined;
+    next.locality = undefined;
+  }
+  if (pick.kind === 'province') {
+    next.province = pick.name;
+    next.provinceCode = pick.iso || undefined;
+    next.provinceShapeId = pick.shapeId;
+    next.provinceQid = undefined;
+    next.region = undefined;
+    next.regionQid = undefined;
+    next.regionCode = undefined;
+    next.regionShapeId = undefined;
+    next.city = undefined;
+    next.cityQid = undefined;
+    next.locality = undefined;
+  }
+  return next;
+}
+
 const NAME_STOPWORDS = new Set([
   'de',
   'del',
@@ -222,9 +342,9 @@ export function samePlaceName(a: string, b: string): boolean {
 
 export function countryToContinent(country: string): string {
   if (!country) return '';
-  const target = country.toLowerCase();
+  const target = normalizeName(country);
   const match =
-    COUNTRIES.find((c) => c.name.toLowerCase() === target) ??
+    COUNTRIES.find((c) => normalizeName(c.name) === target) ??
     COUNTRIES.find((c) => c.iso.toLowerCase() === target);
   return match?.continent ?? '';
 }
@@ -260,6 +380,8 @@ export function buildScope(ctx: PlaceContext, granularity: Granularity): Scope {
       kind: 'continent',
       weight: 1,
       context: tContinent(group),
+      country,
+      granularity: 'continent',
       lat: ctx.lat,
       lng: ctx.lng,
     });
@@ -270,6 +392,8 @@ export function buildScope(ctx: PlaceContext, granularity: Granularity): Scope {
         kind: 'country',
         weight: 0.82,
         context: tSubregion(continent),
+        country: c.name,
+        granularity: 'country',
         lat: c.lat,
         lng: c.lng,
       });
@@ -291,6 +415,8 @@ export function buildScope(ctx: PlaceContext, granularity: Granularity): Scope {
       kind: 'country',
       weight: 1,
       context: tSubregion(continent),
+      country,
+      granularity: 'country',
       lat: ctx.lat,
       lng: ctx.lng,
     });
@@ -312,20 +438,11 @@ export function buildScope(ctx: PlaceContext, granularity: Granularity): Scope {
       kind: 'region',
       weight: 1,
       context: country,
+      country,
+      granularity: 'region',
       lat: ctx.lat,
       lng: ctx.lng,
     });
-    if (ctx.country && region !== ctx.country) {
-      entries.push({
-        label: ctx.country,
-        qid: ctx.countryQid,
-        kind: 'country',
-        weight: 0.55,
-        context: tSubregion(continent),
-        lat: ctx.lat,
-        lng: ctx.lng,
-      });
-    }
     return {
       granularity,
       title: region,
@@ -339,38 +456,24 @@ export function buildScope(ctx: PlaceContext, granularity: Granularity): Scope {
   }
 
   if (granularity === 'province') {
+    const hasProvince = Boolean(ctx.province);
     const province = ctx.province || ctx.region || country;
+    const kind: Granularity = hasProvince
+      ? 'province'
+      : ctx.region
+        ? 'region'
+        : 'country';
     entries.push({
       label: province,
-      qid: ctx.provinceQid ?? ctx.regionQid,
-      kind: 'province',
+      qid: hasProvince ? ctx.provinceQid : ctx.region ? ctx.regionQid : ctx.countryQid,
+      kind,
       weight: 1,
       context: [ctx.region, country].filter(Boolean).join(', '),
+      country,
+      granularity: 'province',
       lat: ctx.lat,
       lng: ctx.lng,
     });
-    if (ctx.region && province !== ctx.region) {
-      entries.push({
-        label: ctx.region,
-        qid: ctx.regionQid,
-        kind: 'region',
-        weight: 0.6,
-        context: country,
-        lat: ctx.lat,
-        lng: ctx.lng,
-      });
-    }
-    if (country) {
-      entries.push({
-        label: country,
-        qid: ctx.countryQid,
-        kind: 'country',
-        weight: 0.42,
-        context: tSubregion(continent),
-        lat: ctx.lat,
-        lng: ctx.lng,
-      });
-    }
     return {
       granularity,
       title: province,
@@ -382,48 +485,33 @@ export function buildScope(ctx: PlaceContext, granularity: Granularity): Scope {
   }
 
   const city = ctx.city || ctx.locality || ctx.province || ctx.region || country;
+  const cityKind: Granularity =
+    ctx.city || ctx.locality
+      ? 'city'
+      : ctx.province
+        ? 'province'
+        : ctx.region
+          ? 'region'
+          : 'country';
+  const cityQid =
+    cityKind === 'city'
+      ? ctx.cityQid
+      : cityKind === 'province'
+        ? ctx.provinceQid
+        : cityKind === 'region'
+          ? ctx.regionQid
+          : ctx.countryQid;
   entries.push({
     label: city,
-    qid: ctx.cityQid,
-    kind: 'city',
+    qid: cityQid,
+    kind: cityKind,
     weight: 1,
     context: [ctx.province, ctx.region, country].filter(Boolean).join(', '),
+    country,
+    granularity: 'city',
     lat: ctx.lat,
     lng: ctx.lng,
   });
-  if (ctx.province && ctx.province !== city) {
-    entries.push({
-      label: ctx.province,
-      qid: ctx.provinceQid,
-      kind: 'province',
-      weight: 0.58,
-      context: [ctx.region, country].filter(Boolean).join(', '),
-      lat: ctx.lat,
-      lng: ctx.lng,
-    });
-  }
-  if (ctx.region && ctx.region !== city) {
-    entries.push({
-      label: ctx.region,
-      qid: ctx.regionQid,
-      kind: 'region',
-      weight: 0.46,
-      context: country,
-      lat: ctx.lat,
-      lng: ctx.lng,
-    });
-  }
-  if (country) {
-    entries.push({
-      label: country,
-      qid: ctx.countryQid,
-      kind: 'country',
-      weight: 0.36,
-      context: tSubregion(continent),
-      lat: ctx.lat,
-      lng: ctx.lng,
-    });
-  }
   return {
     granularity,
     title: city,
