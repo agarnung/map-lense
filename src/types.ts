@@ -1,5 +1,7 @@
 export type Granularity = 'continent' | 'country' | 'region' | 'province' | 'city';
 
+export type ContentType = 'faces' | 'places' | 'nature' | 'food';
+
 export type SortMode = 'variety' | 'quality' | 'random';
 
 export type MapMode = 'dark' | 'light' | 'satellite' | 'relief';
@@ -14,7 +16,9 @@ export type SourceId =
   | 'wikipedia'
   | 'commons-search'
   | 'commons-geo'
-  | 'openverse';
+  | 'openverse'
+  | 'inaturalist'
+  | 'gbif';
 
 export interface PlaceContext {
   lat: number;
@@ -27,14 +31,26 @@ export interface PlaceContext {
   region?: string;
   regionQid?: string;
   regionCode?: string;
+  regionShapeId?: string;
   province?: string;
   provinceQid?: string;
   provinceCode?: string;
+  provinceShapeId?: string;
   city?: string;
   cityQid?: string;
   locality?: string;
-  provider: 'bigdatacloud' | 'nominatim' | 'offline';
+  provider: 'bigdatacloud' | 'nominatim' | 'photon' | 'offline';
   pending?: boolean;
+}
+
+export interface MapPick {
+  kind: 'country' | 'region' | 'province';
+  name: string;
+  iso?: string;
+  shapeId?: string;
+  countryCode?: string;
+  countryName?: string;
+  continent?: string;
 }
 
 export interface ScopeEntry {
@@ -43,6 +59,8 @@ export interface ScopeEntry {
   kind: Granularity;
   weight: number;
   context: string;
+  country?: string;
+  granularity?: Granularity;
   lat?: number;
   lng?: number;
 }
@@ -104,11 +122,17 @@ export interface PhotoItem {
   license?: string;
   licenseUrl?: string;
   personName?: string;
+  subtitle?: string;
+  commonName?: string;
+  scientificName?: string;
+  observedAt?: string;
+  sourceUrl?: string;
   source: SourceId;
   tier: number;
   scopeLabel: string;
   scopeWeight: number;
   status: ItemStatus;
+  contentType: ContentType;
   face?: FaceInfo;
   score: number;
   addedAt: number;
@@ -124,6 +148,7 @@ export interface StageState {
 
 export interface Settings {
   granularity: Granularity;
+  contentTypes: ContentType[];
   faceOnly: boolean;
   deepScan: boolean;
   capitalOnly: boolean;
@@ -144,4 +169,5 @@ export interface SourceMeta {
   shortEn: string;
   descriptionEn: string;
   accent: string;
+  contentTypes: ContentType[];
 }
