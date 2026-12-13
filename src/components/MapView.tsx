@@ -432,6 +432,13 @@ export function MapView({
         granularityRef.current,
       );
       visibleCapitalsRef.current = features;
+      if (
+        granularityRef.current === 'city' &&
+        features.some((feature) => feature.properties.selected)
+      ) {
+        markerRef.current?.remove();
+        markerRef.current = null;
+      }
       const many = features.length > 12;
       const currentPlace = placeRef.current;
       for (const feature of features) {
