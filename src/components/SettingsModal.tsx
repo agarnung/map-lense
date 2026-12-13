@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type { useExplore } from '../hooks/useExplore';
+import { ContentPicker } from './ContentPicker';
 import { SourceSettings } from './SourceSettings';
 
 type Explore = ReturnType<typeof useExplore>;
@@ -53,6 +54,11 @@ export function SettingsModal({ open, onClose, explore }: SettingsModalProps) {
           <SlidersHorizontal size={12} /> {t('topbar.settings')}
         </span>
         <h2 className="modal__title">{t('settings.title')}</h2>
+
+        <ContentPicker
+          value={explore.settings.contentTypes}
+          onChange={explore.toggleContentType}
+        />
 
         <SourceSettings
           settings={explore.settings}

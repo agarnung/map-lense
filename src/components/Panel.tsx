@@ -1,3 +1,4 @@
+import { PanelRightClose } from 'lucide-react';
 import {
   useRef,
   useState,
@@ -8,6 +9,7 @@ import { APP } from '../config';
 import { useI18n } from '../i18n';
 import type { useExplore } from '../hooks/useExplore';
 import type { PhotoItem } from '../types';
+import { ContentPicker } from './ContentPicker';
 import { Gallery } from './Gallery';
 import { GranularityPicker } from './GranularityPicker';
 import { Hero } from './Hero';
@@ -35,6 +37,8 @@ interface PanelProps {
   explore: Explore;
   visible: PhotoItem[];
   settingsOpen: boolean;
+  open: boolean;
+  onHide: () => void;
   onSurprise: () => void;
   onSelect: (item: PhotoItem) => void;
 }
@@ -43,6 +47,8 @@ export function Panel({
   explore,
   visible,
   settingsOpen,
+  open,
+  onHide,
   onSurprise,
   onSelect,
 }: PanelProps) {
@@ -51,6 +57,10 @@ export function Panel({
   const detected = explore.items.filter(
     (item) => item.face && item.face.count > 0,
   ).length;
+  const hasFaces = explore.settings.contentTypes.includes('faces');
+  const hasPlaces = explore.settings.contentTypes.includes('places');
+  const hasNature = explore.settings.contentTypes.includes('nature');
+  const hasFood = explore.settings.contentTypes.includes('food');
   const showResults =
     hasPlace &&
     (explore.items.length > 0 ||
@@ -88,8 +98,11 @@ export function Panel({
 
   return (
     <aside
-      className={`panel ${hasPlace ? 'panel--active' : ''}`}
+      className={`panel ${hasPlace ? 'panel--active' : ''} ${
+        open ? '' : 'panel--hidden'
+      }`}
       aria-label={t('panel.aria')}
+      aria-hidden={!open}
       style={{ '--panel-width': `${width}px` } as CSSProperties}
     >
       <span
@@ -108,15 +121,32 @@ export function Panel({
             scope={explore.scope}
             onClose={explore.clear}
             onReload={explore.reload}
+            onHide={onHide}
           />
         ) : (
-          <Hero onSurprise={onSurprise} />
+          <>
+            <Hero onSurprise={onSurprise} />
+            <button
+              type="button"
+              className="panel__hide icon-button"
+              onClick={onHide}
+              aria-label={t('panel.hide')}
+              title={t('panel.hide')}
+            >
+              <PanelRightClose size={16} />
+            </button>
+          </>
         )}
 
         <GranularityPicker
           value={explore.settings.granularity}
           onChange={explore.changeGranularity}
           compact={hasPlace}
+        />
+
+        <ContentPicker
+          value={explore.settings.contentTypes}
+          onChange={explore.toggleContentType}
         />
 
         <SourceSettings
@@ -140,7 +170,16 @@ export function Panel({
                 {t('results.photos', { n: visible.length })}
               </span>
               <span className="result-bar__meta">
-                {t('results.faces', { n: detected })} ·{' '}
+                {hasPlaces && !hasFaces
+                  ? t('results.scenery', { n: visible.length })
+                  : hasFaces && !hasPlaces
+                    ? t('results.faces', { n: detected })
+                    : hasNature && !hasFaces && !hasPlaces
+                      ? t('results.nature', { n: visible.length })
+                      : hasFood && !hasFaces && !hasPlaces
+                        ? t('results.food', { n: visible.length })
+                        : t('results.mixed', { n: visible.length })}{' '}
+                ·{' '}
                 {t('results.entities', { n: explore.scope?.entries.length ?? 0 })}
               </span>
             </div>
@@ -160,6 +199,7 @@ export function Panel({
               items={visible}
               total={explore.items.length}
               faceOnly={explore.settings.faceOnly}
+              contentTypes={explore.settings.contentTypes}
               status={explore.status}
               onSelect={onSelect}
             />

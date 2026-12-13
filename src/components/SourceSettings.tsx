@@ -45,6 +45,12 @@ export function SourceSettings({
 }: SourceSettingsProps) {
   const { t, lang } = useI18n();
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const facesSelected = settings.contentTypes.includes('faces');
+  const visibleSources = SOURCE_ORDER.filter((id) =>
+    SOURCES[id].contentTypes.some((type) =>
+      settings.contentTypes.includes(type),
+    ),
+  );
 
   useEffect(() => {
     if (!scrollOnOpen) return;
@@ -102,7 +108,7 @@ export function SourceSettings({
         </div>
 
         <div className="source-list">
-          {SOURCE_ORDER.map((id) => {
+          {visibleSources.map((id) => {
             const meta = SOURCES[id];
             const text = sourceText(meta, lang);
             const enabled = settings.sources[id];
@@ -129,10 +135,14 @@ export function SourceSettings({
         </div>
 
         <div className="toggle-row">
-          <label className="toggle">
+          <label
+            className={`toggle ${facesSelected ? '' : 'is-disabled'}`}
+            title={t('settings.faceOnlyHint')}
+          >
             <input
               type="checkbox"
-              checked={settings.faceOnly}
+              checked={facesSelected && settings.faceOnly}
+              disabled={!facesSelected}
               onChange={(event) => onFaceOnly(event.target.checked)}
             />
             <span className="switch" aria-hidden="true" />
@@ -140,10 +150,14 @@ export function SourceSettings({
               <ScanFace size={15} /> {t('settings.faceOnly')}
             </span>
           </label>
-          <label className="toggle" title={t('settings.deepScanHint')}>
+          <label
+            className={`toggle ${facesSelected ? '' : 'is-disabled'}`}
+            title={t('settings.deepScanHint')}
+          >
             <input
               type="checkbox"
-              checked={settings.deepScan}
+              checked={facesSelected && settings.deepScan}
+              disabled={!facesSelected}
               onChange={(event) => onDeepScan(event.target.checked)}
             />
             <span className="switch" aria-hidden="true" />
