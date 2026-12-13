@@ -7,6 +7,7 @@ import {
   Loader2,
   LocateFixed,
   Moon,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -18,6 +19,7 @@ import type { Theme } from '../types';
 interface TopBarProps {
   onSurprise: () => void;
   onLocate: () => void;
+  onSearch: () => void;
   onAbout: () => void;
   onSettings: () => void;
   settingsOpen: boolean;
@@ -29,6 +31,7 @@ interface TopBarProps {
 export function TopBar({
   onSurprise,
   onLocate,
+  onSearch,
   onAbout,
   onSettings,
   settingsOpen,
@@ -68,6 +71,15 @@ export function TopBar({
             <LocateFixed size={15} />
           )}
           <span>{t('topbar.locate')}</span>
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={onSearch}
+          title={t('topbar.searchTitle')}
+        >
+          <Search size={15} />
+          <span>{t('topbar.search')}</span>
         </button>
         <button
           type="button"

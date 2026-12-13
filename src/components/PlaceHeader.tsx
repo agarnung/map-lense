@@ -1,4 +1,4 @@
-import { MapPin, RefreshCw, X } from 'lucide-react';
+import { MapPin, PanelRightClose, RefreshCw, X } from 'lucide-react';
 import { tContinent, tSubregion, useI18n } from '../i18n';
 import { formatCoord } from '../lib/format';
 import type { PlaceContext, Scope } from '../types';
@@ -8,9 +8,16 @@ interface PlaceHeaderProps {
   scope: Scope | null;
   onClose: () => void;
   onReload: () => void;
+  onHide: () => void;
 }
 
-export function PlaceHeader({ place, scope, onClose, onReload }: PlaceHeaderProps) {
+export function PlaceHeader({
+  place,
+  scope,
+  onClose,
+  onReload,
+  onHide,
+}: PlaceHeaderProps) {
   const { t } = useI18n();
   const pending = !!place.pending && !scope;
   const subtitle = pending
@@ -21,7 +28,9 @@ export function PlaceHeader({ place, scope, onClose, onReload }: PlaceHeaderProp
       ? 'BigDataCloud'
       : place.provider === 'nominatim'
         ? 'OpenStreetMap'
-        : pending
+        : place.provider === 'photon'
+          ? 'Photon'
+          : pending
           ? '…'
           : t('place.offline');
 
@@ -34,6 +43,15 @@ export function PlaceHeader({ place, scope, onClose, onReload }: PlaceHeaderProp
             : tSubregion(place.continent) || tContinent(place.continent)}
         </span>
         <div className="place-header__actions">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onHide}
+            aria-label={t('panel.hide')}
+            title={t('panel.hide')}
+          >
+            <PanelRightClose size={16} />
+          </button>
           <button
             type="button"
             className="icon-button"

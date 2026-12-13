@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutModal } from './components/AboutModal';
 import { Lightbox } from './components/Lightbox';
 import { MapView } from './components/MapView';
+import { PanelRightOpen } from 'lucide-react';
 import { Panel } from './components/Panel';
+import { PlaceSearch } from './components/PlaceSearch';
 import { SettingsModal } from './components/SettingsModal';
 import { TopBar } from './components/TopBar';
 import { GRANULARITIES } from './config';
@@ -10,8 +12,9 @@ import { SURPRISE_PLACES } from './data/surprise';
 import { useExplore } from './hooks/useExplore';
 import { useTheme } from './hooks/useTheme';
 import { useI18n } from './i18n';
+import type { PlaceSearchResult } from './lib/placeSearch';
 import { sortItems } from './lib/sort';
-import type { Granularity, PhotoItem } from './types';
+import type { Granularity, MapPick, PhotoItem } from './types';
 
 export default function App() {
   const explore = useExplore();
@@ -22,21 +25,37 @@ export default function App() {
 
   const [aboutOpen, setAboutOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(() => {
+    try {
+      return localStorage.getItem('world-faces:panel-open') !== '0';
+    } catch {
+      return true;
+    }
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const visible = useMemo(() => {
-    const list = explore.settings.faceOnly
-      ? explore.items.filter(
-          (item) =>
-            item.status === 'pending' ||
-            item.status === 'detecting' ||
-            (item.face && item.face.count > 0),
-        )
-      : explore.items;
+    const types = new Set(explore.settings.contentTypes);
+    const list = explore.items.filter((item) => {
+      if (!types.has(item.contentType)) return false;
+      if (item.contentType !== 'faces') return true;
+      if (!explore.settings.faceOnly) return true;
+      return (
+        item.status === 'pending' ||
+        item.status === 'detecting' ||
+        (item.face && item.face.count > 0)
+      );
+    });
     return sortItems(list, explore.settings.sort);
-  }, [explore.items, explore.settings.faceOnly, explore.settings.sort]);
+  }, [
+    explore.items,
+    explore.settings.contentTypes,
+    explore.settings.faceOnly,
+    explore.settings.sort,
+  ]);
 
   const selectedIndex = selectedId
     ? visible.findIndex((item) => item.id === selectedId)
@@ -92,15 +111,26 @@ export default function App() {
   }, [explore.place, explore.settings.granularity]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem('world-faces:panel-open', panelOpen ? '1' : '0');
+    } catch {
+      // Best effort.
+    }
+  }, [panelOpen]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 3400);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const handlePick = useCallback((lat: number, lng: number) => {
-    setSelectedId(null);
-    exploreRef.current.explore(lat, lng);
-  }, []);
+  const handlePick = useCallback(
+    (lat: number, lng: number, pick?: MapPick) => {
+      setSelectedId(null);
+      exploreRef.current.explore(lat, lng, pick);
+    },
+    [],
+  );
 
   const toggleThemeAndMap = useCallback(() => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -147,6 +177,22 @@ export default function App() {
     );
   }, []);
 
+  const handleSearchSelect = useCallback(
+    (result: PlaceSearchResult, useResultLevel: boolean) => {
+      setSearchOpen(false);
+      setSelectedId(null);
+      exploreRef.current.exploreAt(
+        result.lat,
+        result.lng,
+        useResultLevel ? result.granularity : undefined,
+        undefined,
+        useResultLevel ? result.context : undefined,
+      );
+      setToast(t('toast.search', { name: result.name }));
+    },
+    [t],
+  );
+
   const openItem = useCallback((item: PhotoItem) => {
     setSelectedId(item.id);
   }, []);
@@ -175,6 +221,7 @@ export default function App() {
       <TopBar
         onSurprise={surprise}
         onLocate={locate}
+        onSearch={() => setSearchOpen(true)}
         onAbout={() => setAboutOpen(true)}
         onSettings={() => setSettingsOpen((value) => !value)}
         settingsOpen={settingsOpen}
@@ -187,11 +234,32 @@ export default function App() {
         explore={explore}
         visible={visible}
         settingsOpen={settingsOpen}
+        open={panelOpen}
+        onHide={() => setPanelOpen(false)}
         onSurprise={surprise}
         onSelect={openItem}
       />
 
+      {!panelOpen && (
+        <button
+          type="button"
+          className="panel-reopen"
+          onClick={() => setPanelOpen(true)}
+          aria-label={t('panel.show')}
+          title={t('panel.show')}
+        >
+          <PanelRightOpen size={17} />
+        </button>
+      )}
+
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
+
+      <PlaceSearch
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelect={handleSearchSelect}
+        granularity={explore.settings.granularity}
+      />
 
       <SettingsModal
         open={settingsOpen}
