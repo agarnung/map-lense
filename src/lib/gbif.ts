@@ -77,13 +77,15 @@ export async function fetchGBIFOccurrences(
   },
   signal?: AbortSignal,
 ): Promise<GbifCandidate[]> {
-  const state =
-    scope.granularity === 'province'
-      ? context.province || context.region
-      : scope.granularity === 'region'
-        ? context.region || context.province
-        : undefined;
-  const key = `gbif:occ:${context.countryCode}:${state ?? ''}:${scope.title}`;
+  const radius =
+    scope.granularity === 'city'
+      ? 30
+      : scope.granularity === 'province'
+        ? 100
+        : scope.granularity === 'region'
+          ? 250
+          : 0;
+  const key = `gbif:occ:v2:${context.countryCode}:${scope.granularity}:${scope.title}`;
   return cached(key, TTL, async () => {
     const params: Record<string, string | number | boolean> = {
       mediaType: 'StillImage',
@@ -94,28 +96,13 @@ export async function fetchGBIFOccurrences(
       offset: 0,
     };
     if (context.countryCode) params.country = context.countryCode;
-    if (state) params.stateProvince = state;
-    let data: GbifResponse;
-    try {
-      data = await fetchJson<GbifResponse>(
-        withQuery(`${API}/occurrence/search`, params),
-        { signal, timeout: 25000 },
-      );
-    } catch (err) {
-      if (isAbort(err) || !state) throw err;
-      delete params.stateProvince;
-      data = await fetchJson<GbifResponse>(
-        withQuery(`${API}/occurrence/search`, params),
-        { signal, timeout: 25000 },
-      );
+    if (radius > 0) {
+      params.geoDistance = `${scope.lat},${scope.lng},${radius}`;
     }
-    if ((data.results?.length ?? 0) === 0 && state) {
-      delete params.stateProvince;
-      data = await fetchJson<GbifResponse>(
-        withQuery(`${API}/occurrence/search`, params),
-        { signal, timeout: 25000 },
-      );
-    }
+    const data = await fetchJson<GbifResponse>(
+      withQuery(`${API}/occurrence/search`, params),
+      { signal, timeout: 25000 },
+    );
     const out: GbifCandidate[] = [];
     for (const occurrence of data.results ?? []) {
       const media = imageOf(occurrence);
