@@ -1392,6 +1392,10 @@ a {
   color: var(--text);
 }
 
+.empty .btn {
+  margin-top: 8px;
+}
+
 .empty__text {
   max-width: 300px;
   margin: 0;

@@ -127,6 +127,10 @@ const es: Dict = {
   'gallery.noFacesTitle': 'Ninguna foto tiene una cara clara',
   'gallery.noFacesText':
     'Hemos encontrado {total} fotos, pero el detector no ha confirmado caras. Desactiva «Solo con caras» para verlas todas.',
+  'gallery.localEmptyTitle': 'Sin resultados locales',
+  'gallery.localEmptyText':
+    'No hay fotos verificadas de {country} para este lugar con el contenido elegido. Puedes ampliar la búsqueda al país.',
+  'gallery.expandCountry': 'Buscar en {country}',
   'gallery.emptyTitle': 'Sin fotos para este lugar',
   'gallery.emptyText':
     'Prueba con otra granularidad, activa más fuentes o elige un punto cercano a una ciudad.',
@@ -308,6 +312,10 @@ const en: Dict = {
   'gallery.noFacesTitle': 'No photo has a clear face',
   'gallery.noFacesText':
     'We found {total} photos, but the detector did not confirm any faces. Turn off "Faces only" to see them all.',
+  'gallery.localEmptyTitle': 'No local results',
+  'gallery.localEmptyText':
+    'There are no verified photos from {country} for this place with the selected content. You can widen the search to the country.',
+  'gallery.expandCountry': 'Search in {country}',
   'gallery.emptyTitle': 'No photos for this place',
   'gallery.emptyText':
     'Try another granularity, enable more sources or pick a point near a city.',

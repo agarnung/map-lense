@@ -302,6 +302,26 @@ export function useExplore() {
     [applySettings],
   );
 
+  const expandToCountry = useCallback(() => {
+    const current = settingsRef.current;
+    if (current.granularity === 'country' || current.granularity === 'continent') {
+      return;
+    }
+    const next = { ...current, granularity: 'country' as Granularity };
+    settingsRef.current = next;
+    setSettings(next);
+    persist(next);
+    if (lastCoordsRef.current) {
+      void run(
+        lastCoordsRef.current.lat,
+        lastCoordsRef.current.lng,
+        next,
+        null,
+        lastContextRef.current,
+      );
+    }
+  }, [persist, run]);
+
   const toggleSource = useCallback(
     (source: SourceId) => {
       const current = settingsRef.current;
@@ -382,6 +402,7 @@ export function useExplore() {
     reload,
     clear,
     changeGranularity,
+    expandToCountry,
     toggleSource,
     setFaceOnly,
     toggleContentType,

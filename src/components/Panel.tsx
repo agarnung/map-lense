@@ -202,6 +202,9 @@ export function Panel({
               faceOnly={explore.settings.faceOnly}
               contentTypes={explore.settings.contentTypes}
               status={explore.status}
+              granularity={explore.settings.granularity}
+              country={explore.place?.country ?? explore.scope?.entries[0]?.country}
+              onExpandCountry={explore.expandToCountry}
               onSelect={onSelect}
             />
 

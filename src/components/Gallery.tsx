@@ -1,7 +1,7 @@
 import { Compass, ImageOff, ScanFace } from 'lucide-react';
 import type { ExploreStatus } from '../hooks/useExplore';
 import { useI18n } from '../i18n';
-import type { ContentType, PhotoItem } from '../types';
+import type { ContentType, Granularity, PhotoItem } from '../types';
 import { PhotoCard } from './PhotoCard';
 
 interface GalleryProps {
@@ -10,6 +10,9 @@ interface GalleryProps {
   faceOnly: boolean;
   contentTypes: ContentType[];
   status: ExploreStatus;
+  granularity: Granularity;
+  country?: string;
+  onExpandCountry: () => void;
   onSelect: (item: PhotoItem) => void;
 }
 
@@ -19,6 +22,9 @@ export function Gallery({
   faceOnly,
   contentTypes,
   status,
+  granularity,
+  country,
+  onExpandCountry,
   onSelect,
 }: GalleryProps) {
   const { t } = useI18n();
@@ -74,11 +80,32 @@ export function Gallery({
       );
     }
     if (total === 0 && status === 'done') {
+      const canExpand =
+        Boolean(country) &&
+        granularity !== 'country' &&
+        granularity !== 'continent';
       return (
         <div className="empty">
           <ImageOff size={26} />
-          <p className="empty__title">{t('gallery.emptyTitle')}</p>
-          <p className="empty__text">{t('gallery.emptyText')}</p>
+          <p className="empty__title">
+            {canExpand
+              ? t('gallery.localEmptyTitle')
+              : t('gallery.emptyTitle')}
+          </p>
+          <p className="empty__text">
+            {canExpand
+              ? t('gallery.localEmptyText', { country: country ?? '' })
+              : t('gallery.emptyText')}
+          </p>
+          {canExpand && (
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={onExpandCountry}
+            >
+              {t('gallery.expandCountry', { country: country ?? '' })}
+            </button>
+          )}
         </div>
       );
     }
