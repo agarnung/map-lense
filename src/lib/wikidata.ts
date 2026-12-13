@@ -78,10 +78,134 @@ const KIND_HINTS: Record<string, string[]> = {
     'county',
     'district',
     'prefecture',
+    'oblast',
+    'raion',
+    'okrug',
+    'krai',
+    'republic',
+    'autonomous',
   ],
-  city: ['city', 'town', 'municipality', 'capital', 'village', 'settlement', 'commune'],
+  province: [
+    'province',
+    'region',
+    'administrative',
+    'department',
+    'governorate',
+    'county',
+    'district',
+    'prefecture',
+    'subdistrict',
+    'oblast',
+    'raion',
+    'okrug',
+    'krai',
+    'republic',
+    'autonomous',
+  ],
+  city: [
+    'city',
+    'town',
+    'municipality',
+    'capital',
+    'village',
+    'settlement',
+    'commune',
+    'district',
+  ],
   continent: ['continent'],
 };
+
+const PRIMARY_KIND_HINTS: Record<string, string[]> = {
+  province: [
+    'department',
+    'province',
+    'district',
+    'county',
+    'prefecture',
+    'oblast',
+    'raion',
+    'okrug',
+  ],
+  region: ['region', 'state', 'province', 'department'],
+  city: ['city', 'town', 'commune', 'municipality'],
+};
+
+const KIND_AVOID: Record<string, string[]> = {
+  province: [
+    'commune',
+    'municipality',
+    'city',
+    'town',
+    'village',
+    'settlement',
+    'capital',
+    'country',
+    'sovereign state',
+  ],
+  region: [
+    'commune',
+    'municipality',
+    'city',
+    'town',
+    'village',
+    'settlement',
+    'capital',
+    'country',
+    'sovereign state',
+  ],
+  city: [
+    'department',
+    'province',
+    'region',
+    'state',
+    'county',
+    'prefecture',
+    'oblast',
+    'raion',
+    'okrug',
+  ],
+  country: [
+    'commune',
+    'municipality',
+    'city',
+    'town',
+    'village',
+    'settlement',
+    'province',
+    'region',
+    'department',
+  ],
+};
+
+const PERSON_HINTS = [
+  'footballer',
+  'association football',
+  'actor',
+  'actress',
+  'singer',
+  'musician',
+  'politician',
+  'writer',
+  'poet',
+  'painter',
+  'composer',
+  'journalist',
+  'soldier',
+  'military',
+  'noble',
+  'king',
+  'queen',
+  'prince',
+  'princess',
+  'saint',
+  'philosopher',
+  'scientist',
+  'physicist',
+  'mathematician',
+  'human',
+  'born',
+  'businessman',
+];
 
 export async function resolvePlaceQid(
   name: string,
@@ -92,10 +216,24 @@ export async function resolvePlaceQid(
   if (!name) return undefined;
   const key = `wd:qid:${kind}:${name}:${country ?? ''}`;
   return cached(key, CACHE_TTL, async () => {
-    const attempts = [country ? `${name} ${country}` : name, name].filter(
-      (value, index, all) => all.indexOf(value) === index,
-    );
+    const suffixes =
+      kind === 'province'
+        ? ['Department', 'Province', 'District', 'Region', 'County', 'Prefecture', 'Oblast', 'Raion', 'Okrug']
+        : kind === 'region'
+          ? ['Region', 'Province', 'State', 'Department']
+          : kind === 'city'
+            ? ['City', 'Town', 'Commune', 'Municipality']
+            : [];
+    const attempts = [
+      ...suffixes.map((suffix) =>
+        country ? `${name} ${suffix} ${country}` : `${name} ${suffix}`,
+      ),
+      country ? `${name} ${country}` : name,
+      name,
+    ].filter((value, index, all) => all.indexOf(value) === index);
     const hints = KIND_HINTS[kind] ?? [];
+    const primaryHints = PRIMARY_KIND_HINTS[kind] ?? [];
+    const avoid = KIND_AVOID[kind] ?? [];
     for (const attempt of attempts) {
       let results: WdSearchResult[] = [];
       try {
@@ -109,16 +247,25 @@ export async function resolvePlaceQid(
           let score = 0;
           if (result.label?.toLowerCase() === name.toLowerCase()) score += 4;
           for (const hint of hints) if (description.includes(hint)) score += 3;
+          if (primaryHints.some((hint) => description.includes(hint))) {
+            score += 2;
+          }
           if (country && description.includes(country.toLowerCase())) score += 2;
-          if (description.includes('disambiguation')) score -= 4;
-          if (description.includes('family name')) score -= 3;
-          if (description.includes('given name')) score -= 3;
-          if (description.includes('wikimedia')) score -= 2;
+          if (description.includes('disambiguation')) score -= 6;
+          if (description.includes('family name')) score -= 5;
+          if (description.includes('given name')) score -= 5;
+          if (description.includes('wikimedia')) score -= 4;
+          if (PERSON_HINTS.some((hint) => description.includes(hint))) {
+            score -= 8;
+          }
+          if (avoid.some((hint) => description.includes(hint))) {
+            score -= 6;
+          }
           return { result, score };
         })
         .sort((a, b) => b.score - a.score);
       const best = scored[0];
-      if (best && best.score >= 2) return best.result.id;
+      if (best && best.score >= 4) return best.result.id;
     }
     return undefined;
   });
@@ -177,13 +324,21 @@ export async function fetchDemonyms(
 
 export async function fetchPeopleBornIn(
   qid: string,
+  kind: string,
   limit = 60,
   signal?: AbortSignal,
 ): Promise<WikidataPerson[]> {
-  const key = `wd:people:${qid}:${limit}`;
+  const key = `wd:people:${kind}:${qid}:${limit}`;
   return cached(key, CACHE_TTL, async () => {
+    const place =
+      kind === 'country'
+        ? `?birthplace wdt:P17 wd:${qid}.`
+        : kind === 'region' || kind === 'province'
+          ? `?birthplace wdt:P131* wd:${qid}.`
+          : `BIND(wd:${qid} AS ?birthplace)`;
     const query = `SELECT ?person ?personLabel ?image ?dob WHERE {
-      ?person wdt:P31 wd:Q5; wdt:P19 wd:${qid}; wdt:P18 ?image.
+      ?person wdt:P31 wd:Q5; wdt:P19 ?birthplace; wdt:P18 ?image.
+      ${place}
       OPTIONAL { ?person wdt:P569 ?dob. }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
     } LIMIT ${limit}`;
@@ -194,17 +349,21 @@ export async function fetchPeopleBornIn(
       dob?: { value: string };
     }>(query, signal);
     const seen = new Set<string>();
+    const seenPeople = new Set<string>();
     const people: WikidataPerson[] = [];
     for (const row of rows) {
       const imageUrl = row.image?.value;
       if (!imageUrl) continue;
       const fileName = fileNameFromCommonsUrl(imageUrl);
       if (!fileName) continue;
+      const personQid = row.person?.value.split('/').pop() ?? '';
       const key = fileName.toLowerCase();
       if (seen.has(key)) continue;
+      if (personQid && seenPeople.has(personQid)) continue;
       seen.add(key);
+      if (personQid) seenPeople.add(personQid);
       people.push({
-        qid: row.person?.value.split('/').pop() ?? '',
+        qid: personQid,
         name: row.personLabel?.value ?? '',
         fileName,
         dob: row.dob?.value,

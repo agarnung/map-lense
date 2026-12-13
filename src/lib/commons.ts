@@ -22,6 +22,7 @@ interface GeoResponse {
 interface ImageInfoPage {
   pageid: number;
   title: string;
+  coordinates?: { lat: number; lon: number }[];
   imageinfo?: {
     url: string;
     thumburl?: string;
@@ -58,6 +59,7 @@ export interface CommonsImage {
   categories?: string;
   description?: string;
   objectName?: string;
+  coordinates?: { lat: number; lon: number }[];
 }
 
 export async function categoryFiles(
@@ -184,7 +186,7 @@ export async function imageInfo(
         format: 'json',
         origin: '*',
         titles: batch.join('|'),
-        prop: 'imageinfo',
+        prop: 'imageinfo|coordinates',
         iiprop: 'url|size|extmetadata',
         iiurlwidth: thumbWidth,
       });
@@ -207,6 +209,7 @@ export async function imageInfo(
           categories: stripHtml(meta.Categories?.value),
           description: stripHtml(meta.ImageDescription?.value),
           objectName: stripHtml(meta.ObjectName?.value),
+          coordinates: page.coordinates,
         });
       }
     } catch (err) {
