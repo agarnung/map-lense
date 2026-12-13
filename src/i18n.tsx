@@ -13,7 +13,7 @@ type Dict = Record<string, string>;
 const es: Dict = {
   'app.title': 'MapLense — Atlas visual del mundo',
   'app.description':
-    'MapLense: un atlas visual interactivo. Haz clic en cualquier lugar del mapa para descubrir sus rostros, lugares y paisajes, con detección de caras en tu navegador.',
+    'MapLense: un atlas visual interactivo. Haz clic en cualquier lugar del mapa para descubrir sus rostros, lugares, naturaleza y comida, con detección de caras en tu navegador.',
   'topbar.surprise': 'Sorpréndeme',
   'topbar.locate': 'Mi ubicación',
   'topbar.search': 'Buscar lugar',
@@ -54,7 +54,7 @@ const es: Dict = {
   'panel.show': 'Mostrar panel',
   'hero.eyebrow': 'Atlas visual interactivo',
   'hero.text':
-    'Recorre el mapa y haz clic en cualquier lugar para descubrir sus rostros, lugares y paisajes. Elige el nivel de detalle y el contenido que quieres ver.',
+    'Recorre el mapa y haz clic en cualquier lugar para descubrir sus rostros, lugares, naturaleza y comida. Elige el nivel de detalle y el contenido que quieres ver.',
   'hero.sources': '8 fuentes',
   'hero.faces': 'contenido verificado',
   'hero.browser': 'en tu navegador',
@@ -116,7 +116,7 @@ const es: Dict = {
   'results.entities': '{n} entidades',
   'panel.aria': 'Panel de exploración',
   'panel.credits':
-    'Imágenes de Wikimedia Commons, Wikidata y Openverse, con su licencia y autoría. Mapa de OpenFreeMap · Detección local con MediaPipe · ',
+    'Imágenes de Wikimedia Commons, Wikidata, iNaturalist, GBIF y Openverse, con su licencia y autoría. Mapa de OpenFreeMap · Detección local con MediaPipe · ',
   'panel.coffee': 'Invítame un café',
   'gallery.noSceneryTitle': 'Ningún lugar encontrado',
   'gallery.noSceneryText':
@@ -149,13 +149,13 @@ const es: Dict = {
   'lightbox.credit': 'Autoría',
   'lightbox.openOriginal': 'Ver la ficha original',
   'lightbox.note':
-    'Las imágenes pertenecen a sus autores y se muestran con su licencia. La detección de caras es aproximada y se ejecuta en tu navegador.',
+    'Las imágenes pertenecen a sus autores y se muestran con su licencia. En Rostros, la detección de caras es aproximada y se ejecuta en tu navegador.',
   'about.aria': 'Cómo funciona',
   'about.close': 'Cerrar',
   'about.eyebrow': 'Cómo funciona',
   'about.title': 'Un mapa, ocho fuentes y tu navegador',
   'about.lead':
-    'La pregunta es sencilla: ¿cómo son las personas de un lugar concreto? La respuesta se construye con capas de búsqueda ordenadas por fiabilidad y con detección de caras local.',
+    'La pregunta es sencilla: ¿cómo es un lugar? MapLense la responde con rostros, lugares, naturaleza y comida, en capas ordenadas por fiabilidad y con detección de caras local.',
   'about.step1.title': 'Elige un lugar',
   'about.step1.text':
     'Haz clic en el mapa. Se obtiene la jerarquía administrativa del punto: continente, país, región, provincia y ciudad.',
@@ -167,7 +167,7 @@ const es: Dict = {
     'Wikidata, iNaturalist, GBIF, categorías y búsquedas de Wikimedia Commons, fotos geolocalizadas y Openverse, en orden de fiabilidad.',
   'about.step4.title': 'Detecta y valida caras',
   'about.step4.text':
-    'MediaPipe detecta rostros, FaceLandmarker los valida y se descartan edificios, estatuas, dibujos, caricaturas y pinturas. El recorte se genera en tu navegador.',
+    'En Rostros, MediaPipe detecta caras, FaceLandmarker las valida y se descartan edificios, estatuas, dibujos, caricaturas y pinturas. El recorte se genera en tu navegador.',
   'about.step5.title': 'Ordena por calidad',
   'about.step5.text':
     'Cada foto recibe una puntuación según la fuente, el tamaño y la confianza de la cara detectada.',
@@ -177,7 +177,7 @@ const es: Dict = {
     'Todo ocurre en el cliente: geocodificación, consultas a APIs públicas, detección de caras y recorte. No hay backend propio ni se suben tus datos a un servidor. Solo se cachean resultados en tu navegador para acelerar búsquedas repetidas.',
   'about.granularity': 'Granularidad',
   'about.granularityText':
-    'Continente mezcla varios países; país, región y provincia afinan el lugar. La ciudad solo se usa si es capital de provincia; si no, se muestra su provincia. Usamos solo el lugar exacto que eliges, para no mezclar personas de otras provincias.',
+    'Continente mezcla varios países; país, región y provincia afinan el lugar. En Rostros, la ciudad solo se usa si es capital de provincia; si no, se muestra su provincia. Usamos solo el lugar exacto que eliges, para no mezclar personas de otras provincias.',
   'about.builtWith': 'Construido con',
   'about.credits':
     'Imágenes de Wikimedia Commons, Wikidata, iNaturalist, GBIF y Openverse, con sus licencias y autoría. Mapa de OpenFreeMap sobre datos de OpenStreetMap. Satélite y relieve de Esri. Fronteras de Natural Earth. Detección y validación de caras con MediaPipe. Geocodificación con BigDataCloud y OpenStreetMap Nominatim. Búsqueda de lugares con Photon.',
@@ -194,7 +194,7 @@ const es: Dict = {
 const en: Dict = {
   'app.title': 'MapLense — A visual atlas of the world',
   'app.description':
-    'MapLense: an interactive visual atlas. Click anywhere on the map to discover its faces, places and landscapes, with face detection in your browser.',
+    'MapLense: an interactive visual atlas. Click anywhere on the map to discover its faces, places, nature and food, with face detection in your browser.',
   'topbar.surprise': 'Surprise me',
   'topbar.locate': 'My location',
   'topbar.search': 'Search place',
@@ -235,7 +235,7 @@ const en: Dict = {
   'panel.show': 'Show panel',
   'hero.eyebrow': 'Interactive visual atlas',
   'hero.text':
-    'Explore the map and click anywhere to discover its faces, places and landscapes. Choose the level of detail and the content you want to see.',
+    'Explore the map and click anywhere to discover its faces, places, nature and food. Choose the level of detail and the content you want to see.',
   'hero.sources': '8 sources',
   'hero.faces': 'verified content',
   'hero.browser': 'in your browser',
@@ -297,7 +297,7 @@ const en: Dict = {
   'results.entities': '{n} entities',
   'panel.aria': 'Explorer panel',
   'panel.credits':
-    'Images from Wikimedia Commons, Wikidata and Openverse, with their license and credit. Map by OpenFreeMap · On-device detection with MediaPipe · ',
+    'Images from Wikimedia Commons, Wikidata, iNaturalist, GBIF and Openverse, with their license and credit. Map by OpenFreeMap · On-device detection with MediaPipe · ',
   'panel.coffee': 'Buy me a coffee',
   'gallery.noSceneryTitle': 'No places found',
   'gallery.noSceneryText':
@@ -330,13 +330,13 @@ const en: Dict = {
   'lightbox.credit': 'Credit',
   'lightbox.openOriginal': 'View original page',
   'lightbox.note':
-    'Images belong to their authors and are shown with their license. Face detection is approximate and runs in your browser.',
+    'Images belong to their authors and are shown with their license. In Faces, detection is approximate and runs in your browser.',
   'about.aria': 'How it works',
   'about.close': 'Close',
   'about.eyebrow': 'How it works',
   'about.title': 'One map, eight sources and your browser',
   'about.lead':
-    'The question is simple: what do people from a specific place look like? The answer is built with search layers ordered by reliability and on-device face detection.',
+    'The question is simple: what is a place like? MapLense answers with faces, places, nature and food, in layers ordered by reliability and with on-device face detection.',
   'about.step1.title': 'Choose a place',
   'about.step1.text':
     'Click on the map. The administrative hierarchy of the point is obtained: continent, country, region, province and city.',
@@ -348,7 +348,7 @@ const en: Dict = {
     'Wikidata, iNaturalist, GBIF, Wikimedia Commons categories and searches, geotagged photos and Openverse, in order of reliability.',
   'about.step4.title': 'Detect and validate faces',
   'about.step4.text':
-    'MediaPipe detects faces, FaceLandmarker validates them and buildings, statues, drawings, cartoons and paintings are filtered out. The crop is generated in your browser.',
+    'In Faces, MediaPipe detects faces, FaceLandmarker validates them and buildings, statues, drawings, cartoons and paintings are filtered out. The crop is generated in your browser.',
   'about.step5.title': 'Sort by quality',
   'about.step5.text':
     'Each photo gets a score based on the source, the size and the confidence of the detected face.',
