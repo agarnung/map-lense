@@ -1,5 +1,6 @@
 import { SOURCES } from '../config';
 import type {
+  ContentType,
   Granularity,
   PhotoItem,
   PlaceContext,
@@ -19,8 +20,16 @@ import {
 import { analyzeFaces, getFaceEngine, loadImage, scorePhoto } from './faces';
 import { cleanFileName } from './format';
 import { t } from '../i18n';
-import { buildScope, geoRadius } from './geo';
+import {
+  buildScope,
+  distanceKm,
+  geoRadius,
+  normalizePlaceName,
+  samePlaceName,
+} from './geo';
 import { abortError, chunk, isAbort, mapLimit, sleep } from './http';
+import { fetchINatObservations } from './inaturalist';
+import { fetchGBIFOccurrences } from './gbif';
 import { searchOpenverse } from './openverse';
 import {
   fetchDemonyms,
@@ -53,12 +62,24 @@ export interface PipelineOptions {
 }
 
 interface RawCandidate {
-  kind: 'commons' | 'openverse';
+  kind: 'commons' | 'openverse' | 'direct';
   title: string;
+  subtitle?: string;
+  commonName?: string;
+  scientificName?: string;
+  observedAt?: string;
+  sourceUrl?: string;
   source: SourceId;
   tier: number;
   scopeLabel: string;
   scopeWeight: number;
+  scopeCountry?: string;
+  scopeLat?: number;
+  scopeLng?: number;
+  scopeGranularity?: Granularity;
+  contentType: ContentType;
+  demonym?: string;
+  tags?: string;
   personName?: string;
   thumbUrl?: string;
   fullUrl?: string;
@@ -86,8 +107,10 @@ export async function runPipeline({
     }
   };
 
+  const contentTypes: ContentType[] =
+    settings.contentTypes.length > 0 ? settings.contentTypes : ['faces'];
   let scope = buildScope(ctx, granularity);
-  if (granularity === 'city' && settings.capitalOnly) {
+  if (contentTypes.includes('faces') && granularity === 'city' && settings.capitalOnly) {
     const capital = await isCapitalOf(
       ctx.cityQid,
       [ctx.provinceQid, ctx.regionQid],
@@ -141,34 +164,47 @@ export async function runPipeline({
 
   events.onStage('sources', 'active');
   const quick = scope.entries[0];
-  if (quick && settings.sources['commons-category']) {
+  if (quick && quick.kind !== 'continent' && settings.sources['commons-category']) {
     events.onStage('sources', 'active', t('stage.quick'));
-    for (const name of categoryNames(quick)) {
-      if (signal?.aborted) throw abortError();
-      const titles = await categoryFiles(name, 40, signal).catch(() => []);
-      if (titles.length === 0) continue;
-      const info = await imageInfo(titles, 640, signal);
-      for (const image of info) {
-        if (!isLikelyPersonImage(image)) continue;
-        itemsByKey.set(
-          `commons:${image.pageId}`,
-          toItem(image, {
-            kind: 'commons',
+    for (const contentType of contentTypes) {
+      const names = quickCategoryNames(contentType, quick);
+      if (names.length === 0) continue;
+      for (const name of names) {
+        if (signal?.aborted) throw abortError();
+        const titles = await categoryFiles(name, 40, signal).catch(() => []);
+        if (titles.length === 0) continue;
+        const info = await imageInfo(titles, 640, signal);
+        for (const image of info) {
+          const candidate = {
+            kind: 'commons' as const,
             title: image.title,
-            source: 'commons-category',
+            source: 'commons-category' as const,
             tier: SOURCES['commons-category'].tier,
             scopeLabel: quick.label,
             scopeWeight: quick.weight,
-          }),
-        );
+            scopeCountry: quick.country,
+            scopeLat: quick.lat,
+            scopeLng: quick.lng,
+            scopeGranularity: scope.granularity,
+            contentType,
+          };
+          if (!isRelevantImage(image, candidate)) continue;
+          itemsByKey.set(`commons:${image.pageId}`, toItem(image, candidate));
+        }
+        emit();
+        mark(`quick ${contentType}`);
+        break;
       }
-      emit();
-      mark('quick');
-      break;
     }
   }
 
-  const raw = await collectCandidates(scope, settings, demonyms, signal);
+  const raw = (
+    await Promise.all(
+      contentTypes.map((contentType) =>
+        collectCandidates(scope, ctx, settings, demonyms, contentType, signal),
+      ),
+    )
+  ).flat();
   mark('sources');
   const counts = new Map<SourceId, number>();
   for (const candidate of raw) {
@@ -196,11 +232,14 @@ export async function runPipeline({
 
   for (const candidate of prioritized) {
     if (
-      candidate.kind === 'openverse' &&
+      (candidate.kind === 'openverse' || candidate.kind === 'direct') &&
       candidate.fullUrl &&
-      isLikelyPersonText(candidate.title)
+      isRelevantText(candidate.title, candidate)
     ) {
-      itemsByKey.set(`openverse:${candidate.fullUrl}`, openverseItem(candidate));
+      const key = candidateKeys(candidate)[0];
+      if (!itemsByKey.has(key)) {
+        itemsByKey.set(key, directItem(candidate));
+      }
     }
   }
   emit();
@@ -211,8 +250,11 @@ export async function runPipeline({
     const info = await imageInfo(titles, 640, signal);
     for (const image of info) {
       const candidate = commonsByTitle.get(normalizeTitle(image.title));
-      if (!candidate || !isLikelyPersonImage(image)) continue;
-      itemsByKey.set(`commons:${image.pageId}`, toItem(image, candidate));
+      if (!candidate || !isRelevantImage(image, candidate)) continue;
+      const key = candidateKeys(candidate)[0];
+      if (!itemsByKey.has(key)) {
+        itemsByKey.set(key, toItem(image, candidate));
+      }
     }
     events.onStage('images', 'active', t('stage.photos', { n: itemsByKey.size }));
     emit();
@@ -228,6 +270,28 @@ export async function runPipeline({
 
   if (signal?.aborted) throw abortError();
 
+  const faceItems = ranked.filter((item) => item.contentType === 'faces');
+  const otherItems = ranked.filter((item) => item.contentType !== 'faces');
+  const otherFinal = otherItems.map((item) => ({
+    ...item,
+    status: 'no-face' as const,
+    score: scorePhoto(
+      undefined,
+      item.tier,
+      item.scopeWeight,
+      item.width,
+      item.height,
+    ),
+  }));
+
+  if (faceItems.length === 0) {
+    events.onStage('faces', 'done', t('stage.sceneryDetail', { n: otherFinal.length }));
+    for (const item of otherFinal) events.onItemUpdate(item);
+    mark('non-face content done');
+    events.onDone([...otherFinal].sort((a, b) => b.score - a.score));
+    return;
+  }
+
   events.onStage('faces', 'active', t('stage.loadingDetector'));
   mark('images done');
   let engine;
@@ -235,15 +299,17 @@ export async function runPipeline({
     engine = await getFaceEngine();
   } catch {
     events.onStage('faces', 'error', t('stage.detectorUnavailable'));
-    for (const item of ranked) {
-      events.onItemUpdate({ ...item, status: 'unverified' });
-    }
-    events.onDone(ranked);
+    const final = [...ranked].map((item) => ({
+      ...item,
+      status: 'unverified' as const,
+    }));
+    for (const item of final) events.onItemUpdate(item);
+    events.onDone(final);
     return;
   }
 
   let done = 0;
-  const processed = await mapLimit(ranked, 3, async (item) => {
+  const processed = await mapLimit(faceItems, 3, async (item) => {
     if (signal?.aborted) throw abortError();
     events.onItemUpdate({ ...item, status: 'detecting' });
     let updated: PhotoItem = item;
@@ -271,7 +337,7 @@ export async function runPipeline({
       };
     }
     done += 1;
-    events.onStage('faces', 'active', `${done} / ${ranked.length}`, done);
+    events.onStage('faces', 'active', `${done} / ${faceItems.length}`, done);
     events.onItemUpdate(updated);
     await sleep(8, signal);
     return updated;
@@ -280,40 +346,61 @@ export async function runPipeline({
   const detected = processed.filter((item) => item.face && item.face.count > 0).length;
   events.onStage('faces', 'done', t('stage.facesDetail', { n: detected }));
   mark('detection done');
-  const final = [...processed].sort((a, b) => b.score - a.score);
+  const final = [...otherFinal, ...processed].sort((a, b) => b.score - a.score);
   events.onDone(final);
 }
 
 async function collectCandidates(
   scope: Scope,
+  ctx: PlaceContext,
   settings: Settings,
   demonyms: Record<string, string>,
+  contentType: ContentType,
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
+  if (!['faces', 'places', 'nature', 'food'].includes(contentType)) return [];
   const perEntry = await mapLimit(scope.entries, 2, async (entry) => {
-    const tasks: Promise<RawCandidate[]>[] = [];
+    if (entry.kind === 'continent') return [];
     const primary = entry.weight >= 0.9;
-    if (settings.sources.wikidata && entry.qid && entry.kind !== 'continent') {
+    const sampledContinent = scope.granularity === 'continent';
+    if (!primary && !sampledContinent) return [];
+    const tasks: Promise<RawCandidate[]>[] = [];
+    const faces = contentType === 'faces';
+    if (faces && settings.sources.wikidata && entry.qid) {
       tasks.push(wikidataCandidates(entry, signal));
     }
-    if (settings.sources['commons-category']) {
-      tasks.push(commonsCategoryCandidates(entry, signal));
+    if (contentType === 'nature') {
+      if (settings.sources.inaturalist) {
+        tasks.push(inaturalistCandidates(scope, ctx, signal));
+      }
+      if (settings.sources.gbif) {
+        tasks.push(gbifCandidates(scope, ctx, signal));
+      }
     }
-    if (settings.sources.wikipedia && entry.kind !== 'continent') {
-      tasks.push(wikipediaCandidates(entry, signal));
+    if (settings.sources['commons-category']) {
+      tasks.push(commonsCategoryCandidates(entry, contentType, signal));
+    }
+    if (
+      settings.sources.wikipedia &&
+      SOURCES.wikipedia.contentTypes.includes(contentType)
+    ) {
+      tasks.push(wikipediaCandidates(entry, contentType, signal));
     }
     if (settings.sources['commons-search']) {
-      tasks.push(commonsSearchCandidates(entry, demonyms, signal));
+      tasks.push(
+        commonsSearchCandidates(entry, demonyms, contentType, signal),
+      );
     }
     if (
       settings.sources['commons-geo'] &&
-      primary &&
+      SOURCES['commons-geo'].contentTypes.includes(contentType) &&
+      (primary || sampledContinent) &&
       scope.granularity !== 'continent'
     ) {
-      tasks.push(commonsGeoCandidates(scope, signal));
+      tasks.push(commonsGeoCandidates(scope, contentType, signal));
     }
     if (settings.sources.openverse) {
-      tasks.push(openverseCandidates(entry, demonyms, signal));
+      tasks.push(openverseCandidates(entry, demonyms, contentType, signal));
     }
     const results = await Promise.all(tasks);
     return results.flat();
@@ -327,7 +414,7 @@ async function wikidataCandidates(
 ): Promise<RawCandidate[]> {
   if (!entry.qid) return [];
   try {
-    const people = await fetchPeopleBornIn(entry.qid, 40, signal);
+    const people = await fetchPeopleBornIn(entry.qid, entry.kind, 40, signal);
     return people.map((person) => ({
       kind: 'commons' as const,
       title: `File:${person.fileName}`,
@@ -335,6 +422,11 @@ async function wikidataCandidates(
       tier: SOURCES.wikidata.tier,
       scopeLabel: entry.label,
       scopeWeight: entry.weight,
+      scopeCountry: entry.country,
+      scopeLat: entry.lat,
+      scopeLng: entry.lng,
+      scopeGranularity: entry.granularity,
+      contentType: 'faces',
       personName:
         person.name && !/^Q\d+$/i.test(person.name) ? person.name : undefined,
     }));
@@ -344,8 +436,106 @@ async function wikidataCandidates(
   }
 }
 
+async function inaturalistCandidates(
+  scope: Scope,
+  ctx: PlaceContext,
+  signal?: AbortSignal,
+): Promise<RawCandidate[]> {
+  try {
+    const observations = await fetchINatObservations(
+      {
+        title: scope.title,
+        lat: scope.lat,
+        lng: scope.lng,
+        granularity: scope.granularity,
+      },
+      ctx.country,
+      ctx.countryCode,
+      signal,
+    );
+    return observations.map((item) => ({
+      kind: 'direct' as const,
+      title: item.title,
+      subtitle: item.subtitle,
+      commonName: item.commonName,
+      scientificName: item.scientificName,
+      observedAt: item.observedAt,
+      source: 'inaturalist' as SourceId,
+      tier: SOURCES.inaturalist.tier,
+      scopeLabel: scope.title,
+      scopeWeight: 1,
+      scopeCountry: ctx.country,
+      scopeLat: scope.lat,
+      scopeLng: scope.lng,
+      scopeGranularity: scope.granularity,
+      contentType: 'nature' as ContentType,
+      sourceUrl: item.pageUrl,
+      thumbUrl: item.thumbUrl,
+      fullUrl: item.fullUrl,
+      pageUrl: item.pageUrl,
+      credit: item.credit,
+      license: item.license,
+      width: item.width,
+      height: item.height,
+    }));
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    return [];
+  }
+}
+
+async function gbifCandidates(
+  scope: Scope,
+  ctx: PlaceContext,
+  signal?: AbortSignal,
+): Promise<RawCandidate[]> {
+  if (!ctx.countryCode) return [];
+  try {
+    const occurrences = await fetchGBIFOccurrences(
+      {
+        title: scope.title,
+        lat: scope.lat,
+        lng: scope.lng,
+        granularity: scope.granularity,
+      },
+      {
+        countryCode: ctx.countryCode,
+        region: ctx.region,
+        province: ctx.province,
+      },
+      signal,
+    );
+    return occurrences.map((item) => ({
+      kind: 'direct' as const,
+      title: item.title,
+      subtitle: item.subtitle,
+      scientificName: item.scientificName,
+      observedAt: item.observedAt,
+      source: 'gbif' as SourceId,
+      tier: SOURCES.gbif.tier,
+      scopeLabel: scope.title,
+      scopeWeight: 1,
+      scopeCountry: ctx.country,
+      scopeLat: scope.lat,
+      scopeLng: scope.lng,
+      scopeGranularity: scope.granularity,
+      contentType: 'nature' as ContentType,
+      sourceUrl: item.pageUrl,
+      thumbUrl: item.thumbUrl,
+      fullUrl: item.fullUrl,
+      pageUrl: item.pageUrl,
+      credit: item.credit,
+      license: item.license,
+    }));
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    return [];
+  }
+}
+
 async function wikipediaCandidates(
   entry: ScopeEntry,
+  contentType: ContentType,
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   const titles = [entry.label, entry.label.split(',')[0]]
@@ -357,14 +547,23 @@ async function wikipediaCandidates(
   const unique = [...new Set(lists.flat())];
   return unique
     .slice(0, 40)
-    .map((title) => commonsCandidate(title, entry, 'wikipedia'));
+    .map((title) => commonsCandidate(title, entry, 'wikipedia', contentType));
 }
 
 async function commonsCategoryCandidates(
   entry: ScopeEntry,
+  contentType: ContentType,
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
-  const results = await mapLimit(categoryNames(entry), 2, async (category) => {
+  const names =
+    contentType === 'places'
+      ? placeCategoryNames(entry)
+      : contentType === 'nature'
+        ? natureCategoryNames(entry)
+        : contentType === 'food'
+          ? foodCategoryNames(entry)
+          : categoryNames(entry);
+  const results = await mapLimit(names, 2, async (category) => {
     try {
       return await categoryFiles(category, 40, signal);
     } catch (err) {
@@ -374,23 +573,30 @@ async function commonsCategoryCandidates(
   });
   return results
     .flat()
-    .map((title) => commonsCandidate(title, entry, 'commons-category'));
+    .map((title) =>
+      commonsCandidate(title, entry, 'commons-category', contentType),
+    );
 }
 
 async function commonsSearchCandidates(
   entry: ScopeEntry,
   demonyms: Record<string, string>,
+  contentType: ContentType,
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
-  const demonym = entry.qid ? demonyms[entry.qid] : undefined;
-  const queries = [
-    `people of ${entry.label}`,
-    `${entry.label} people`,
-    `${entry.label} portrait`,
-    `portrait ${entry.label}`,
-    `${entry.label} faces`,
-  ];
-  if (demonym) {
+  const demonym =
+    contentType === 'faces' && entry.kind === 'country' && entry.qid
+      ? demonyms[entry.qid]
+      : undefined;
+  const queries =
+    contentType === 'places'
+      ? placeQueries(entry)
+      : contentType === 'nature'
+        ? natureQueries(entry)
+        : contentType === 'food'
+          ? foodQueries(entry)
+          : personQueries(entry);
+  if (contentType === 'faces' && demonym) {
     queries.push(`${demonym} people`, `${demonym} portrait`, `${demonym} faces`);
   }
   const results = await mapLimit(queries, 3, async (query) => {
@@ -403,11 +609,54 @@ async function commonsSearchCandidates(
   });
   return results
     .flat()
-    .map((title) => commonsCandidate(title, entry, 'commons-search'));
+    .map((title) =>
+      commonsCandidate(title, entry, 'commons-search', contentType, demonym),
+    );
+}
+
+function personQueries(entry: ScopeEntry): string[] {
+  return [
+    `people of ${entry.label}`,
+    `${entry.label} people`,
+    `${entry.label} portrait`,
+    `portrait ${entry.label}`,
+    `${entry.label} faces`,
+  ];
+}
+
+function placeQueries(entry: ScopeEntry): string[] {
+  const label = entry.label;
+  return [
+    `${label} landscape`,
+    `${label} scenery`,
+    `${label} view`,
+    `${label} nature`,
+    `${label} panorama`,
+    `${label} city`,
+    `${label} village`,
+    `${label} mountains`,
+    `${label} river`,
+    `${label} desert`,
+    `${label} coast`,
+    `${label} architecture`,
+    `${label} monument`,
+    `${label} attractions`,
+    `${label} historic`,
+    `${label} museum`,
+    `${label} castle`,
+    `${label} church`,
+    `${label} ruins`,
+    `${label} square`,
+    `${label} park`,
+    `${label} garden`,
+    `${label} bridge`,
+    `${label} tower`,
+  ];
 }
 
 async function commonsGeoCandidates(
   scope: Scope,
+  contentType: ContentType,
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   const radius = geoRadius(scope.granularity);
@@ -424,6 +673,10 @@ async function commonsGeoCandidates(
       tier: SOURCES['commons-geo'].tier,
       scopeLabel: scope.title,
       scopeWeight: 0.9,
+      scopeLat: scope.lat,
+      scopeLng: scope.lng,
+      scopeGranularity: scope.granularity,
+      contentType,
     }));
   } catch (err) {
     if (isAbort(err)) throw err;
@@ -435,11 +688,42 @@ async function commonsGeoCandidates(
 async function openverseCandidates(
   entry: ScopeEntry,
   demonyms: Record<string, string>,
+  contentType: ContentType,
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
-  const demonym = entry.qid ? demonyms[entry.qid] : undefined;
-  const queries = [`people ${entry.label}`, `${entry.label} people`];
-  if (demonym) queries.push(`${demonym} people`, `${demonym} portrait`);
+  const demonym =
+    contentType === 'faces' && entry.kind === 'country' && entry.qid
+      ? demonyms[entry.qid]
+      : undefined;
+  const queries =
+    contentType === 'places'
+      ? [
+          `${entry.label} landscape`,
+          `${entry.label} scenery`,
+          `${entry.label} monument`,
+          `${entry.label} architecture`,
+          `${entry.label} view`,
+        ]
+      : contentType === 'nature'
+        ? [
+            `${entry.label} wildlife`,
+            `${entry.label} animals`,
+            `${entry.label} plants`,
+            `${entry.label} flowers`,
+            `${entry.label} nature`,
+          ]
+        : contentType === 'food'
+          ? [
+              `${entry.label} food`,
+              `${entry.label} cuisine`,
+              `${entry.label} dish`,
+              `${entry.label} street food`,
+              `${entry.label} restaurant`,
+            ]
+          : [`people ${entry.label}`, `${entry.label} people`];
+  if (contentType === 'faces' && demonym) {
+    queries.push(`${demonym} people`, `${demonym} portrait`);
+  }
   const results = await mapLimit(queries, 2, async (query) => {
     try {
       return await searchOpenverse(query, 15, signal);
@@ -455,6 +739,13 @@ async function openverseCandidates(
     tier: SOURCES.openverse.tier,
     scopeLabel: entry.label,
     scopeWeight: entry.weight,
+    scopeCountry: entry.country,
+    scopeLat: entry.lat,
+    scopeLng: entry.lng,
+    scopeGranularity: entry.granularity,
+    contentType,
+    demonym,
+    tags: image.tags,
     thumbUrl: image.thumbUrl,
     fullUrl: image.fullUrl,
     pageUrl: image.pageUrl,
@@ -487,10 +778,144 @@ function categoryNames(entry: ScopeEntry): string[] {
   return [...new Set(names)];
 }
 
+function placeCategoryNames(entry: ScopeEntry): string[] {
+  const label = entry.label;
+  const base = label.split(',')[0].split('[')[0].trim();
+  const names = [
+    `Landscapes of ${label}`,
+    `Landscapes of ${base}`,
+    `Views of ${label}`,
+    `Views of ${base}`,
+    `Nature of ${label}`,
+    `Nature of ${base}`,
+    `Geography of ${label}`,
+    `Geography of ${base}`,
+    `Tourism in ${label}`,
+    `Tourism in ${base}`,
+    `Buildings and structures in ${label}`,
+    `Buildings and structures in ${base}`,
+    `Cityscapes of ${label}`,
+    `Cityscapes of ${base}`,
+    `Monuments and memorials in ${label}`,
+    `Monuments and memorials in ${base}`,
+    `Visitor attractions in ${label}`,
+    `Visitor attractions in ${base}`,
+    `Historic sites in ${label}`,
+    `Historic sites in ${base}`,
+    `Museums in ${label}`,
+    `Museums in ${base}`,
+    `Churches in ${label}`,
+    `Churches in ${base}`,
+    `Castles in ${label}`,
+    `Castles in ${base}`,
+    `Ruins in ${label}`,
+    `Ruins in ${base}`,
+    `Parks in ${label}`,
+    `Parks in ${base}`,
+    `Gardens in ${label}`,
+    `Gardens in ${base}`,
+    `Squares in ${label}`,
+    `Squares in ${base}`,
+  ];
+  return [...new Set(names)];
+}
+
+function natureCategoryNames(entry: ScopeEntry): string[] {
+  const label = entry.label;
+  const base = label.split(',')[0].split('[')[0].trim();
+  const names = [
+    `Fauna of ${label}`,
+    `Fauna of ${base}`,
+    `Animals of ${label}`,
+    `Animals of ${base}`,
+    `Wildlife of ${label}`,
+    `Wildlife of ${base}`,
+    `Birds of ${label}`,
+    `Birds of ${base}`,
+    `Insects of ${label}`,
+    `Insects of ${base}`,
+    `Flora of ${label}`,
+    `Flora of ${base}`,
+    `Plants of ${label}`,
+    `Plants of ${base}`,
+    `Trees of ${label}`,
+    `Trees of ${base}`,
+    `Flowers of ${label}`,
+    `Flowers of ${base}`,
+    `Nature of ${label}`,
+    `Nature of ${base}`,
+    `Biodiversity of ${label}`,
+    `Biodiversity of ${base}`,
+  ];
+  return [...new Set(names)];
+}
+
+function foodCategoryNames(entry: ScopeEntry): string[] {
+  const label = entry.label;
+  const base = label.split(',')[0].split('[')[0].trim();
+  const names = [
+    `Cuisine of ${label}`,
+    `Cuisine of ${base}`,
+    `Food of ${label}`,
+    `Food of ${base}`,
+    `Dishes of ${label}`,
+    `Dishes of ${base}`,
+    `Food and drink in ${label}`,
+    `Food and drink in ${base}`,
+    `Street food in ${label}`,
+    `Street food in ${base}`,
+    `Restaurants in ${label}`,
+    `Restaurants in ${base}`,
+    `Bread of ${label}`,
+    `Bread of ${base}`,
+    `Cheese of ${label}`,
+    `Cheese of ${base}`,
+    `Desserts of ${label}`,
+    `Desserts of ${base}`,
+    `Drinks of ${label}`,
+    `Drinks of ${base}`,
+  ];
+  return [...new Set(names)];
+}
+
+function natureQueries(entry: ScopeEntry): string[] {
+  const label = entry.label;
+  return [
+    `${label} wildlife`,
+    `${label} animals`,
+    `${label} birds`,
+    `${label} insects`,
+    `${label} plants`,
+    `${label} flowers`,
+    `${label} trees`,
+    `${label} fauna`,
+    `${label} flora`,
+    `${label} nature`,
+  ];
+}
+
+function foodQueries(entry: ScopeEntry): string[] {
+  const label = entry.label;
+  return [
+    `${label} food`,
+    `${label} cuisine`,
+    `${label} dish`,
+    `${label} street food`,
+    `${label} market`,
+    `${label} restaurant`,
+    `${label} bread`,
+    `${label} cheese`,
+    `${label} dessert`,
+    `${label} traditional food`,
+  ];
+}
+
 function commonsCandidate(
   title: string,
   entry: ScopeEntry,
   source: SourceId,
+  contentType: ContentType,
+  demonym?: string,
 ): RawCandidate {
   return {
     kind: 'commons',
@@ -499,7 +924,24 @@ function commonsCandidate(
     tier: SOURCES[source].tier,
     scopeLabel: entry.label,
     scopeWeight: entry.weight,
+    scopeCountry: entry.country,
+    scopeLat: entry.lat,
+    scopeLng: entry.lng,
+    scopeGranularity: entry.granularity,
+    contentType,
+    demonym,
   };
+}
+
+function quickCategoryNames(
+  contentType: ContentType,
+  entry: ScopeEntry,
+): string[] {
+  if (contentType === 'faces') return categoryNames(entry);
+  if (contentType === 'places') return placeCategoryNames(entry);
+  if (contentType === 'nature') return natureCategoryNames(entry);
+  if (contentType === 'food') return foodCategoryNames(entry);
+  return [];
 }
 
 function toItem(image: CommonsImage, candidate: RawCandidate): PhotoItem {
@@ -520,15 +962,21 @@ function toItem(image: CommonsImage, candidate: RawCandidate): PhotoItem {
     scopeLabel: candidate.scopeLabel,
     scopeWeight: candidate.scopeWeight,
     status: 'pending',
+    contentType: candidate.contentType,
     score: 0,
     addedAt: Date.now(),
   };
 }
 
-function openverseItem(candidate: RawCandidate): PhotoItem {
+function directItem(candidate: RawCandidate): PhotoItem {
   return {
-    id: `openverse:${candidate.fullUrl}`,
+    id: `${candidate.source}:${candidate.fullUrl}`,
     title: candidate.title,
+    subtitle: candidate.subtitle,
+    commonName: candidate.commonName,
+    scientificName: candidate.scientificName,
+    observedAt: candidate.observedAt,
+    sourceUrl: candidate.sourceUrl,
     fullUrl: candidate.fullUrl ?? '',
     thumbUrl: candidate.thumbUrl ?? '',
     width: candidate.width,
@@ -537,26 +985,60 @@ function openverseItem(candidate: RawCandidate): PhotoItem {
     credit: candidate.credit,
     license: candidate.license,
     licenseUrl: candidate.licenseUrl,
-    source: 'openverse',
+    source: candidate.source,
     tier: candidate.tier,
     scopeLabel: candidate.scopeLabel,
     scopeWeight: candidate.scopeWeight,
     status: 'pending',
+    contentType: candidate.contentType,
     score: 0,
     addedAt: Date.now(),
   };
 }
 
+function imageName(url: string): string {
+  try {
+    const base = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+    return base
+      .replace(/^\d+px-/i, '')
+      .replace(/\.(jpe?g|png|gif|webp|avif)$/i, '')
+      .toLowerCase();
+  } catch {
+    const base = url.split('/').pop() ?? '';
+    return base.replace(/\.(jpe?g|png|gif|webp|avif)$/i, '').toLowerCase();
+  }
+}
+
+function candidateKeys(candidate: RawCandidate): string[] {
+  const keys: string[] = [];
+  const title = normalizeTitle(candidate.title).replace(
+    /\.(jpe?g|png|gif|webp|avif)$/i,
+    '',
+  );
+  if (title && (candidate.kind === 'commons' || /\.(jpe?g|png|gif|webp|avif)$/i.test(candidate.title))) {
+    keys.push(`name:${title}`);
+  }
+  if (candidate.fullUrl) {
+    const name = imageName(candidate.fullUrl);
+    if (name) keys.push(`name:${name}`);
+  }
+  if (keys.length === 0) {
+    keys.push(`${candidate.source}:${candidate.title.toLowerCase()}`);
+  }
+  return [...new Set(keys)];
+}
+
 function dedupe(candidates: RawCandidate[]): RawCandidate[] {
   const seen = new Set<string>();
+  const taxa = new Map<string, number>();
   const out: RawCandidate[] = [];
   for (const candidate of candidates) {
-    const key =
-      candidate.kind === 'commons'
-        ? `commons:${normalizeTitle(candidate.title)}`
-        : `openverse:${candidate.fullUrl}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const keys = candidateKeys(candidate);
+    if (keys.some((key) => seen.has(key))) continue;
+    const taxon = candidate.scientificName?.toLowerCase();
+    if (taxon && (taxa.get(taxon) ?? 0) >= 2) continue;
+    for (const key of keys) seen.add(key);
+    if (taxon) taxa.set(taxon, (taxa.get(taxon) ?? 0) + 1);
     out.push(candidate);
   }
   return out;
@@ -656,18 +1138,481 @@ const NEGATIVE_PATTERNS: RegExp[] = [
   /\bpanoramas?\b/,
   /\bmonuments?\b/,
   /\bmemorials?\b/,
+  /\bmuseums?\b/,
+  /\bsquares?\b/,
+  /\bhistoric\b/,
+  /\battractions?\b/,
+  /\bbridges?\b/,
+  /\bstatues?\b/,
   /\bfountains?\b/,
 ];
 
-function isLikelyPersonText(text: string): boolean {
-  const haystack = text.toLowerCase();
-  return !NEGATIVE_PATTERNS.some((pattern) => pattern.test(haystack));
+const PERSON_PATTERNS: RegExp[] = [
+  /\bpeople\b/,
+  /\bpersons?\b/,
+  /\bportraits?\b/,
+  /\bheadshots?\b/,
+  /\bselfies?\b/,
+  /\bface\b/,
+  /\bfaces\b/,
+  /\bhuman\b/,
+  /\bcrowd\b/,
+  /\bman\b/,
+  /\bmen\b/,
+  /\bwoman\b/,
+  /\bwomen\b/,
+  /\bboy\b/,
+  /\bgirl\b/,
+  /\bchild\b/,
+  /\bchildren\b/,
+  /\bfamily\b/,
+  /\bpresident\b/,
+  /\bpolitician\b/,
+  /\bactor\b/,
+  /\bactress\b/,
+  /\bsinger\b/,
+  /\bmusician\b/,
+  /\bfootballer\b/,
+  /\bplayer\b/,
+  /\bking\b/,
+  /\bqueen\b/,
+  /\bprince\b/,
+  /\bprincess\b/,
+  /\bpriest\b/,
+  /\bmonk\b/,
+  /\bnun\b/,
+  /\bsoldier\b/,
+  /\bofficer\b/,
+  /\bwriter\b/,
+  /\bpoet\b/,
+  /\bjournalist\b/,
+  /\bscientist\b/,
+];
+
+const PLACE_PATTERNS: RegExp[] = [
+  /\blandscapes?\b/,
+  /\bscenery\b/,
+  /\bviews?\b/,
+  /\bpanoramas?\b/,
+  /\bnature\b/,
+  /\bmountains?\b/,
+  /\brivers?\b/,
+  /\blakes?\b/,
+  /\bdeserts?\b/,
+  /\bforests?\b/,
+  /\bbeachs?\b/,
+  /\bcoasts?\b/,
+  /\bvalleys?\b/,
+  /\bhills?\b/,
+  /\bplains?\b/,
+  /\bsavannas?\b/,
+  /\bislands?\b/,
+  /\bcliffs?\b/,
+  /\boasis\b/,
+  /\bcanyons?\b/,
+  /\bwaterfalls?\b/,
+  /\bglaciers?\b/,
+  /\bfields?\b/,
+  /\bfarms?\b/,
+  /\bvillages?\b/,
+  /\btowns?\b/,
+  /\bcityscapes?\b/,
+  /\bskylines?\b/,
+  /\bstreets?\b/,
+  /\bmarkets?\b/,
+  /\bparks?\b/,
+  /\bgardens?\b/,
+  /\barchitecture\b/,
+  /\bbuildings?\b/,
+  /\bmonuments?\b/,
+  /\bruins?\b/,
+  /\btemples?\b/,
+  /\bmosques?\b/,
+  /\bchurches?\b/,
+  /\bcastles?\b/,
+  /\bpalaces?\b/,
+];
+
+const NON_PHOTO_PATTERNS: RegExp[] = [
+  /\bpaintings?\b/,
+  /\bpd-art\b/,
+  /\bcc-pd-mark\b/,
+  /\bartworks?\b/,
+  /\bdigital representation\b/,
+  /\b2d work\b/,
+  /\bdrawings?\b/,
+  /\bengravings?\b/,
+  /\betchings?\b/,
+  /\blithographs?\b/,
+  /\bcaricatures?\b/,
+  /\bcartoons?\b/,
+  /\billustrations?\b/,
+  /\bsketches?\b/,
+  /\bwoodcuts?\b/,
+  /\bminiatures?\b/,
+  /\bmurals?\b/,
+  /\bfrescoes?\b/,
+  /\bmontages?\b/,
+  /\bcollages?\b/,
+  /\bcomics?\b/,
+  /\bmaps?\b/,
+  /\bdiagrams?\b/,
+  /\bcharts?\b/,
+  /\blogos?\b/,
+  /\bcoat of arms\b/,
+  /\bemblems?\b/,
+  /\bflags?\b/,
+  /\bseals?\b/,
+  /\bstamps?\b/,
+  /\bbanknotes?\b/,
+  /\bcoins?\b/,
+  /\bposters?\b/,
+  /\bbooks?\b/,
+  /\bmanuscripts?\b/,
+  /\bdocuments?\b/,
+  /\bnewspapers?\b/,
+  /\bmagazines?\b/,
+];
+
+const NATURE_BAD_PATTERNS: RegExp[] = [
+  /\bminerals?\b/,
+  /\brocks?\b/,
+  /\bgeology\b/,
+  /\bfossils?\b/,
+  /\bcrystals?\b/,
+  /\bmining\b/,
+  /\bpanoramas?\b/,
+  /\bpano\b/,
+  /\bskylines?\b/,
+  /\bstreets?\b/,
+  /\bbuildings?\b/,
+  /\barchitecture\b/,
+  /\bmonuments?\b/,
+  /\bmuseums?\b/,
+  /\bpeople\b/,
+  /\bpersons?\b/,
+  /\bportraits?\b/,
+  /\bcrowd\b/,
+  /\bman\b/,
+  /\bwoman\b/,
+  /\bchild\b/,
+  /\bstatues?\b/,
+  /\bsculptures?\b/,
+  /\bbusts?\b/,
+  /\breliefs?\b/,
+];
+
+const FOOD_BAD_PATTERNS: RegExp[] = [
+  /\bminerals?\b/,
+  /\brocks?\b/,
+  /\bgeology\b/,
+  /\bfossils?\b/,
+  /\bcrystals?\b/,
+  /\bphosphates?\b/,
+  /\bmining\b/,
+  /\bfamines?\b/,
+  /\bcdc\b/,
+  /\bcharts?\b/,
+  /\bmaps?\b/,
+  /\bdiagrams?\b/,
+  /\bbooks?\b/,
+  /\bposters?\b/,
+  /\bcovers?\b/,
+  /\bpeople\b/,
+  /\bpersons?\b/,
+  /\bportraits?\b/,
+  /\bcrowd\b/,
+  /\bman\b/,
+  /\bwoman\b/,
+  /\bchild\b/,
+  /\bstatues?\b/,
+  /\bsculptures?\b/,
+  /\bbusts?\b/,
+  /\breliefs?\b/,
+];
+
+const PLACE_BAD_PATTERNS: RegExp[] = [
+  /\bpeople\b/,
+  /\bpersons?\b/,
+  /\bportraits?\b/,
+  /\bcrowd\b/,
+  /\bman\b/,
+  /\bwoman\b/,
+  /\bchild\b/,
+];
+
+const NATURE_PATTERNS: RegExp[] = [
+  /\bfauna\b/,
+  /\bflora\b/,
+  /\banimals?\b/,
+  /\bwildlife\b/,
+  /\bbirds?\b/,
+  /\binsects?\b/,
+  /\bplants?\b/,
+  /\btrees?\b/,
+  /\bflowers?\b/,
+  /\bplants?\b/,
+  /\bbiodiversity\b/,
+  /\bspecies\b/,
+  /\btaxon\b/,
+  /\breptiles?\b/,
+  /\bmammals?\b/,
+  /\bamphibians?\b/,
+  /\bfish\b/,
+  /\bbutterfl(?:y|ies)\b/,
+  /\bobservations?\b/,
+  /\bspecimens?\b/,
+];
+
+const FOOD_PATTERNS: RegExp[] = [
+  /\bfood\b/,
+  /\bcuisine\b/,
+  /\bdishes?\b/,
+  /\bmeal\b/,
+  /\bfood market\b/,
+  /\bfarmers? market\b/,
+  /\bmarket (?:food|produce|stall)\b/,
+  /\brestaurants?\b/,
+  /\bstreet food\b/,
+  /\bbread\b/,
+  /\bcheese\b/,
+  /\bdesserts?\b/,
+  /\bdrinks?\b/,
+  /\bcoffee\b/,
+  /\btea\b/,
+  /\bspices?\b/,
+  /\bfruit\b/,
+  /\bvegetables?\b/,
+  /\bcooking\b/,
+  /\brecipes?\b/,
+  /\bkitchen\b/,
+  /\bgrill\b/,
+  /\bstew\b/,
+  /\bwine\b/,
+  /\bbeer\b/,
+];
+
+function matchesAny(patterns: RegExp[], text: string): boolean {
+  return patterns.some((pattern) => pattern.test(text));
 }
 
-function isLikelyPersonImage(image: CommonsImage): boolean {
+function textMatchesPlace(text: string, candidate: RawCandidate): boolean {
+  const place = normalizePlaceName(candidate.scopeLabel);
+  if (!place) return false;
+  const normalized = normalizePlaceName(text);
+  if (normalized.includes(place)) return true;
+  if (samePlaceName(text, candidate.scopeLabel)) return true;
+  if (
+    candidate.demonym &&
+    normalized.includes(normalizePlaceName(candidate.demonym))
+  ) {
+    return true;
+  }
+  if (
+    candidate.scopeCountry &&
+    candidate.scopeGranularity === 'country' &&
+    normalized.includes(normalizePlaceName(candidate.scopeCountry))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function maxDistanceKm(granularity?: Granularity): number {
+  switch (granularity) {
+    case 'city':
+      return 30;
+    case 'province':
+      return 150;
+    case 'region':
+      return 300;
+    case 'country':
+      return 2000;
+    default:
+      return 5000;
+  }
+}
+
+function coordinatesMatch(
+  image: CommonsImage,
+  candidate: RawCandidate,
+): boolean | null {
+  const coords = image.coordinates?.[0];
+  if (
+    !coords ||
+    candidate.scopeLat == null ||
+    candidate.scopeLng == null
+  ) {
+    return null;
+  }
+  return (
+    distanceKm(
+      coords.lat,
+      coords.lon,
+      candidate.scopeLat,
+      candidate.scopeLng,
+    ) <= maxDistanceKm(candidate.scopeGranularity)
+  );
+}
+
+function isRelevantText(text: string, candidate: RawCandidate): boolean {
+  const haystack = `${text} ${candidate.tags ?? ''}`.toLowerCase();
+  if (candidate.source === 'inaturalist' || candidate.source === 'gbif') {
+    return true;
+  }
+  if (candidate.contentType === 'nature') {
+    if (
+      matchesAny(NON_PHOTO_PATTERNS, haystack) ||
+      matchesAny(NATURE_BAD_PATTERNS, haystack)
+    ) {
+      return false;
+    }
+    if (
+      candidate.source === 'commons-search' ||
+      candidate.source === 'openverse'
+    ) {
+      return (
+        matchesAny(NATURE_PATTERNS, haystack) &&
+        textMatchesPlace(text, candidate)
+      );
+    }
+    return true;
+  }
+  if (candidate.contentType === 'food') {
+    if (
+      matchesAny(NON_PHOTO_PATTERNS, haystack) ||
+      matchesAny(FOOD_BAD_PATTERNS, haystack)
+    ) {
+      return false;
+    }
+    if (
+      candidate.source === 'commons-search' ||
+      candidate.source === 'openverse'
+    ) {
+      return (
+        matchesAny(FOOD_PATTERNS, haystack) &&
+        textMatchesPlace(text, candidate)
+      );
+    }
+    return true;
+  }
+  if (candidate.contentType === 'places') {
+    if (
+      matchesAny(NON_PHOTO_PATTERNS, haystack) ||
+      matchesAny(PLACE_BAD_PATTERNS, haystack)
+    ) {
+      return false;
+    }
+    if (
+      candidate.source === 'commons-search' ||
+      candidate.source === 'openverse'
+    ) {
+      return (
+        matchesAny(PLACE_PATTERNS, haystack) &&
+        textMatchesPlace(text, candidate)
+      );
+    }
+    return true;
+  }
+  if (candidate.source === 'openverse') {
+    return (
+      !matchesAny(NEGATIVE_PATTERNS, haystack) &&
+      textMatchesPlace(text, candidate)
+    );
+  }
+  return !matchesAny(NEGATIVE_PATTERNS, haystack);
+}
+
+function isRelevantImage(
+  image: CommonsImage,
+  candidate: RawCandidate,
+): boolean {
   const haystack =
     `${image.title} ${image.categories ?? ''} ${image.description ?? ''} ${image.objectName ?? ''}`.toLowerCase();
-  return !NEGATIVE_PATTERNS.some((pattern) => pattern.test(haystack));
+  const near = coordinatesMatch(image, candidate);
+  const strictCoords =
+    candidate.source === 'commons-search' ||
+    candidate.source === 'openverse';
+  if (strictCoords && near === false) return false;
+  if (candidate.contentType === 'nature') {
+    if (
+      matchesAny(NON_PHOTO_PATTERNS, haystack) ||
+      matchesAny(NATURE_BAD_PATTERNS, haystack)
+    ) {
+      return false;
+    }
+    if (
+      candidate.source === 'commons-search' ||
+      candidate.source === 'openverse' ||
+      candidate.source === 'wikipedia' ||
+      candidate.source === 'commons-geo'
+    ) {
+      return (
+        matchesAny(NATURE_PATTERNS, haystack) &&
+        (textMatchesPlace(haystack, candidate) || near === true)
+      );
+    }
+    return true;
+  }
+  if (candidate.contentType === 'food') {
+    if (
+      matchesAny(NON_PHOTO_PATTERNS, haystack) ||
+      matchesAny(FOOD_BAD_PATTERNS, haystack)
+    ) {
+      return false;
+    }
+    if (
+      candidate.source === 'commons-search' ||
+      candidate.source === 'openverse' ||
+      candidate.source === 'wikipedia' ||
+      candidate.source === 'commons-geo'
+    ) {
+      return (
+        matchesAny(FOOD_PATTERNS, haystack) &&
+        (textMatchesPlace(haystack, candidate) || near === true)
+      );
+    }
+    return true;
+  }
+  if (candidate.contentType === 'places') {
+    if (
+      matchesAny(NON_PHOTO_PATTERNS, haystack) ||
+      matchesAny(PLACE_BAD_PATTERNS, haystack)
+    ) {
+      return false;
+    }
+    if (
+      candidate.source === 'commons-search' ||
+      candidate.source === 'openverse'
+    ) {
+      return (
+        matchesAny(PLACE_PATTERNS, haystack) &&
+        textMatchesPlace(haystack, candidate)
+      );
+    }
+    if (candidate.source === 'wikipedia') {
+      return (
+        matchesAny(PLACE_PATTERNS, haystack) ||
+        textMatchesPlace(haystack, candidate)
+      );
+    }
+    return true;
+  }
+  if (matchesAny(NEGATIVE_PATTERNS, haystack)) return false;
+  if (
+    candidate.source === 'commons-search' ||
+    candidate.source === 'openverse'
+  ) {
+    return textMatchesPlace(haystack, candidate) || near === true;
+  }
+  if (
+    candidate.source === 'wikipedia' &&
+    candidate.scopeGranularity !== 'country' &&
+    candidate.scopeGranularity !== 'continent'
+  ) {
+    return textMatchesPlace(haystack, candidate) || near === true;
+  }
+  return true;
 }
 
 export function normalizeTitle(title: string): string {

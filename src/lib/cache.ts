@@ -1,4 +1,4 @@
-const PREFIX = 'world-faces:v2:';
+const PREFIX = 'world-faces:v4:';
 
 interface CacheEntry<T> {
   t: number;

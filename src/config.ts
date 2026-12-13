@@ -1,4 +1,5 @@
 import type {
+  ContentType,
   Granularity,
   Lang,
   MapMode,
@@ -9,15 +10,59 @@ import type {
 } from './types';
 
 export const APP = {
-  name: 'Rostros del Mundo',
-  nameEn: 'Faces of the World',
-  tagline: 'Un mapa para descubrir cómo son las personas de cada lugar.',
-  taglineEn: 'A map to discover what people from every place look like.',
+  name: 'MapLense',
+  nameEn: 'MapLense',
+  tagline: 'Un atlas visual para descubrir rostros, lugares, naturaleza y comida de cada lugar.',
+  taglineEn: 'A visual atlas to discover faces, places, nature and food from every place.',
+  legacyName: 'Rostros del Mundo',
+  legacyNameEn: 'Faces of the World',
   repo: 'world-faces',
   github: 'https://github.com/agarnung/world-faces',
   coffee: 'https://buymeacoffee.com/agarnung',
-  version: '1.0.0',
+  version: '1.1.0',
 };
+
+export const CONTENT_TYPES: {
+  id: ContentType;
+  label: string;
+  labelEn: string;
+  hint: string;
+  hintEn: string;
+  available: boolean;
+}[] = [
+  {
+    id: 'faces',
+    label: 'Rostros',
+    labelEn: 'Faces',
+    hint: 'Personas y retratos del lugar',
+    hintEn: 'People and portraits from the place',
+    available: true,
+  },
+  {
+    id: 'places',
+    label: 'Lugares',
+    labelEn: 'Places',
+    hint: 'Paisajes, monumentos y sitios para visitar',
+    hintEn: 'Landscapes, monuments and places to visit',
+    available: true,
+  },
+  {
+    id: 'nature',
+    label: 'Naturaleza',
+    labelEn: 'Nature',
+    hint: 'Fauna y flora del lugar',
+    hintEn: 'Fauna and flora from the place',
+    available: true,
+  },
+  {
+    id: 'food',
+    label: 'Comida',
+    labelEn: 'Food',
+    hint: 'Cocina y platos típicos',
+    hintEn: 'Local cuisine and dishes',
+    available: true,
+  },
+];
 
 export const GRANULARITIES: {
   id: Granularity;
@@ -97,6 +142,7 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
     descriptionEn:
       'People born in the place, with a photo and name on Wikidata. The most reliable source.',
     accent: '#34d399',
+    contentTypes: ['faces'],
   },
   wikipedia: {
     id: 'wikipedia',
@@ -110,6 +156,7 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
     descriptionEn:
       'Images from the place Wikipedia article. Broad, contextual coverage.',
     accent: '#22d3ee',
+    contentTypes: ['faces', 'places'],
   },
   'commons-category': {
     id: 'commons-category',
@@ -123,6 +170,7 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
     descriptionEn:
       'Photos archived in categories such as "People of …". Very high reliability.',
     accent: '#38bdf8',
+    contentTypes: ['faces', 'places', 'nature', 'food'],
   },
   'commons-search': {
     id: 'commons-search',
@@ -136,6 +184,7 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
     descriptionEn:
       'Searches by place name, demonym, portrait and faces. Good coverage.',
     accent: '#a78bfa',
+    contentTypes: ['faces', 'places', 'nature', 'food'],
   },
   'commons-geo': {
     id: 'commons-geo',
@@ -143,12 +192,13 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
     name: 'Fotos cercanas',
     short: 'Commons · cerca',
     description:
-      'Fotos geolocalizadas en un radio alrededor del punto elegido. Gente del entorno.',
+      'Fotos geolocalizadas en un radio alrededor del punto elegido: lugares, gente, naturaleza y comida del entorno.',
     nameEn: 'Nearby photos',
     shortEn: 'Commons · nearby',
     descriptionEn:
-      'Geotagged photos within a radius around the chosen point. People from the area.',
+      'Geotagged photos within a radius around the chosen point: places, people, nature and food from the area.',
     accent: '#fbbf24',
+    contentTypes: ['faces', 'places', 'nature', 'food'],
   },
   openverse: {
     id: 'openverse',
@@ -162,11 +212,42 @@ export const SOURCES: Record<SourceId, SourceMeta> = {
     descriptionEn:
       'Open image search with Creative Commons licenses. Last resort.',
     accent: '#fb7185',
+    contentTypes: ['faces', 'places', 'nature', 'food'],
+  },
+  inaturalist: {
+    id: 'inaturalist',
+    tier: 1,
+    name: 'iNaturalist',
+    short: 'iNaturalist',
+    description:
+      'Observaciones de fauna y flora con foto, licencia y lugar. Fuente principal de naturaleza.',
+    nameEn: 'iNaturalist',
+    shortEn: 'iNaturalist',
+    descriptionEn:
+      'Wildlife observations with photo, license and place. Main nature source.',
+    accent: '#84cc16',
+    contentTypes: ['nature'],
+  },
+  gbif: {
+    id: 'gbif',
+    tier: 2,
+    name: 'GBIF',
+    short: 'GBIF',
+    description:
+      'Registros de biodiversidad con imagen y licencia. Respaldo de naturaleza.',
+    nameEn: 'GBIF',
+    shortEn: 'GBIF',
+    descriptionEn:
+      'Biodiversity records with image and license. Nature fallback.',
+    accent: '#22c55e',
+    contentTypes: ['nature'],
   },
 };
 
 export const SOURCE_ORDER: SourceId[] = [
   'wikidata',
+  'inaturalist',
+  'gbif',
   'commons-category',
   'wikipedia',
   'commons-search',
@@ -206,6 +287,7 @@ export const SORT_MODES: {
 
 export const DEFAULT_SETTINGS: Settings = {
   granularity: 'city',
+  contentTypes: ['faces'],
   faceOnly: true,
   deepScan: true,
   capitalOnly: true,
@@ -218,6 +300,8 @@ export const DEFAULT_SETTINGS: Settings = {
     'commons-search': true,
     'commons-geo': true,
     openverse: true,
+    inaturalist: true,
+    gbif: true,
   },
   maxResults: 30,
   sort: 'variety',
@@ -312,4 +396,13 @@ export function sourceText(
   return lang === 'en'
     ? { name: meta.nameEn, short: meta.shortEn, description: meta.descriptionEn }
     : { name: meta.name, short: meta.short, description: meta.description };
+}
+
+export function contentTypeText(
+  item: (typeof CONTENT_TYPES)[number],
+  lang: Lang,
+): { label: string; hint: string } {
+  return lang === 'en'
+    ? { label: item.labelEn, hint: item.hintEn }
+    : { label: item.label, hint: item.hint };
 }

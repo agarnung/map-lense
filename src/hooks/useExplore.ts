@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CONTENT_TYPES,
   DEFAULT_SETTINGS,
   GRANULARITIES,
   MAP_MODES,
   MAX_RESULTS_OPTIONS,
   SORT_MODES,
 } from '../config';
-import { offlineContext, reverseGeocode } from '../lib/geo';
+import { offlineContext, reverseGeocode, applyMapPick } from '../lib/geo';
 import { isAbort } from '../lib/http';
 import { t } from '../i18n';
 import { runPipeline, type StageId } from '../lib/pipeline';
 import type {
+  ContentType,
   Granularity,
+  MapPick,
   PhotoItem,
   PlaceContext,
   Scope,
@@ -25,10 +28,30 @@ const STAGE_DEFS: { id: StageId; label: string }[] = [
   { id: 'resolve', label: 'Entidades' },
   { id: 'sources', label: 'Fuentes' },
   { id: 'images', label: 'Fotos' },
-  { id: 'faces', label: 'Caras' },
+  { id: 'faces', label: 'Contenido' },
 ];
 
-const SETTINGS_KEY = 'world-faces:settings:v3';
+const SETTINGS_KEY = 'world-faces:settings:v4';
+const LEGACY_SETTINGS_KEYS = ['world-faces:settings:v3'];
+
+const CONTENT_ALIASES: Record<string, ContentType> = {
+  scenery: 'places',
+  fauna: 'nature',
+  flora: 'nature',
+};
+
+function normalizeContentTypes(value: unknown): ContentType[] {
+  if (!Array.isArray(value)) return ['faces'];
+  const valid = new Set(CONTENT_TYPES.map((item) => item.id));
+  const types = value
+    .map((item) => {
+      if (typeof item !== 'string') return null;
+      const mapped = CONTENT_ALIASES[item] ?? item;
+      return valid.has(mapped as ContentType) ? (mapped as ContentType) : null;
+    })
+    .filter((item): item is ContentType => item !== null);
+  return types.length > 0 ? [...new Set(types)] : ['faces'];
+}
 
 export type ExploreStatus = 'idle' | 'locating' | 'running' | 'done' | 'error';
 
@@ -38,12 +61,23 @@ function freshStages(): StageState[] {
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    let raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) {
+      for (const key of LEGACY_SETTINGS_KEYS) {
+        raw = localStorage.getItem(key);
+        if (raw) break;
+      }
+    }
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<Settings>;
+    const parsed = JSON.parse(raw) as Partial<Settings> & {
+      sceneryOnly?: boolean;
+    };
+    const migratedTypes =
+      parsed.contentTypes ?? (parsed.sceneryOnly ? ['places'] : ['faces']);
     const merged = {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      contentTypes: normalizeContentTypes(migratedTypes),
       sources: { ...DEFAULT_SETTINGS.sources, ...(parsed.sources ?? {}) },
     };
     if (!MAX_RESULTS_OPTIONS.includes(merged.maxResults)) {
@@ -76,6 +110,8 @@ export function useExplore() {
   const settingsRef = useRef(settings);
   const abortRef = useRef<AbortController | null>(null);
   const lastCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
+  const lastPickRef = useRef<MapPick | null>(null);
+  const lastContextRef = useRef<PlaceContext | null>(null);
 
   const persist = useCallback((next: Settings) => {
     try {
@@ -86,11 +122,19 @@ export function useExplore() {
   }, []);
 
   const run = useCallback(
-    async (lat: number, lng: number, override?: Settings) => {
+    async (
+      lat: number,
+      lng: number,
+      override?: Settings,
+      pick?: MapPick | null,
+      ctxOverride?: PlaceContext | null,
+    ) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
       lastCoordsRef.current = { lat, lng };
+      lastPickRef.current = pick ?? null;
+      lastContextRef.current = ctxOverride ?? null;
 
       const active = override ?? settingsRef.current;
       settingsRef.current = active;
@@ -100,12 +144,13 @@ export function useExplore() {
       setScope(null);
       setItems([]);
       setStages(freshStages());
-      setPlace(offlineContext(lat, lng));
+      setPlace(ctxOverride ?? offlineContext(lat, lng));
 
       try {
         const geocodeStart = performance.now();
-        const ctx = await reverseGeocode(lat, lng, controller.signal);
-        if (import.meta.env.DEV) {
+        const base = ctxOverride ?? (await reverseGeocode(lat, lng, controller.signal));
+        const ctx = applyMapPick(base, pick);
+        if (!ctxOverride && import.meta.env.DEV) {
           console.info(
             `[world-faces] geocode ${Math.round(performance.now() - geocodeStart)}ms`,
           );
@@ -175,21 +220,34 @@ export function useExplore() {
       setSettings(next);
       persist(next);
       if (rerun && lastCoordsRef.current) {
-        void run(lastCoordsRef.current.lat, lastCoordsRef.current.lng, next);
+        const pick = patch.granularity ? null : lastPickRef.current;
+        void run(
+          lastCoordsRef.current.lat,
+          lastCoordsRef.current.lng,
+          next,
+          pick,
+          lastContextRef.current,
+        );
       }
     },
     [persist, run],
   );
 
   const explore = useCallback(
-    (lat: number, lng: number) => {
-      void run(lat, lng);
+    (lat: number, lng: number, pick?: MapPick | null) => {
+      void run(lat, lng, undefined, pick, null);
     },
     [run],
   );
 
   const exploreAt = useCallback(
-    (lat: number, lng: number, granularity?: Granularity) => {
+    (
+      lat: number,
+      lng: number,
+      granularity?: Granularity,
+      pick?: MapPick | null,
+      ctxOverride?: PlaceContext | null,
+    ) => {
       const current = settingsRef.current;
       const next =
         granularity && granularity !== current.granularity
@@ -200,20 +258,28 @@ export function useExplore() {
         setSettings(next);
         persist(next);
       }
-      void run(lat, lng, next);
+      void run(lat, lng, next, pick, ctxOverride ?? null);
     },
     [persist, run],
   );
 
   const reload = useCallback(() => {
     if (lastCoordsRef.current) {
-      void run(lastCoordsRef.current.lat, lastCoordsRef.current.lng);
+      void run(
+        lastCoordsRef.current.lat,
+        lastCoordsRef.current.lng,
+        undefined,
+        lastPickRef.current,
+        lastContextRef.current,
+      );
     }
   }, [run]);
 
   const clear = useCallback(() => {
     abortRef.current?.abort();
     lastCoordsRef.current = null;
+    lastPickRef.current = null;
+    lastContextRef.current = null;
     setStatus('idle');
     setStages(freshStages());
     setPlace(null);
@@ -249,6 +315,23 @@ export function useExplore() {
 
   const setFaceOnly = useCallback(
     (faceOnly: boolean) => applySettings({ faceOnly }, false),
+    [applySettings],
+  );
+
+  const toggleContentType = useCallback(
+    (contentType: ContentType) => {
+      const current = settingsRef.current;
+      const available = CONTENT_TYPES.find(
+        (item) => item.id === contentType,
+      )?.available;
+      const active = current.contentTypes.includes(contentType);
+      if (!active && !available) return;
+      const next = active
+        ? current.contentTypes.filter((item) => item !== contentType)
+        : [...current.contentTypes, contentType];
+      if (next.length === 0) return;
+      applySettings({ contentTypes: next }, true);
+    },
     [applySettings],
   );
 
@@ -301,6 +384,7 @@ export function useExplore() {
     changeGranularity,
     toggleSource,
     setFaceOnly,
+    toggleContentType,
     setDeepScan,
     setSort,
     setMaxResults,
