@@ -110,7 +110,12 @@ export async function runPipeline({
   const contentTypes: ContentType[] =
     settings.contentTypes.length > 0 ? settings.contentTypes : ['faces'];
   let scope = buildScope(ctx, granularity);
-  if (contentTypes.includes('faces') && granularity === 'city' && settings.capitalOnly) {
+  if (
+    contentTypes.includes('faces') &&
+    granularity === 'city' &&
+    settings.capitalOnly &&
+    ctx.provider !== 'photon'
+  ) {
     const capital = await isCapitalOf(
       ctx.cityQid,
       [ctx.provinceQid, ctx.regionQid],

@@ -163,6 +163,15 @@ const KIND_AVOID: Record<string, string[]> = {
     'oblast',
     'raion',
     'okrug',
+    'station',
+    'metro',
+    'railway',
+    'airport',
+    'building',
+    'street',
+    'road',
+    'neighborhood',
+    'district',
   ],
   country: [
     'commune',
@@ -214,7 +223,7 @@ export async function resolvePlaceQid(
   signal?: AbortSignal,
 ): Promise<string | undefined> {
   if (!name) return undefined;
-  const key = `wd:qid:${kind}:${name}:${country ?? ''}`;
+  const key = `wd:qid:v4:${kind}:${name}:${country ?? ''}`;
   return cached(key, CACHE_TTL, async () => {
     const suffixes =
       kind === 'province'
@@ -265,6 +274,16 @@ export async function resolvePlaceQid(
         })
         .sort((a, b) => b.score - a.score);
       const best = scored[0];
+      if (kind === 'city') {
+        const cityLike = scored.find((entry) => {
+          const description = (entry.result.description ?? '').toLowerCase();
+          return (
+            /\bcity\b|\btown\b|\bmunicipality\b/.test(description) &&
+            !/district|station|metro|railway|airport|building|street|road|neighborhood/.test(description)
+          );
+        });
+        if (cityLike && cityLike.score >= 3) return cityLike.result.id;
+      }
       if (best && best.score >= 4) return best.result.id;
     }
     return undefined;
@@ -278,7 +297,7 @@ export async function isCapitalOf(
 ): Promise<boolean> {
   const targets = [...new Set(parents.filter((p): p is string => !!p))];
   if (!qid || targets.length === 0) return false;
-  const key = `wd:capital:${qid}:${[...targets].sort().join(',')}`;
+  const key = `wd:capital:v4:${qid}:${[...targets].sort().join(',')}`;
   return cached(key, CACHE_TTL, async () => {
     const query = `SELECT ?parent WHERE { wd:${qid} wdt:P1376 ?parent. }`;
     try {

@@ -79,6 +79,9 @@ function granularityFor(kind: string): Granularity | undefined {
     case 'borough':
     case 'suburb':
     case 'locality':
+    case 'house':
+    case 'street':
+    case 'building':
       return 'city';
     default:
       return undefined;
