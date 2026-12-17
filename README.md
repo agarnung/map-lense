@@ -5,6 +5,8 @@
 > Un atlas visual interactivo: recorre el mapa, haz clic en cualquier lugar y
 > descubre sus rostros, lugares, naturaleza y comida.
 
+**App:** https://agarnung.github.io/map-lense/ · **Landing:** https://agarnung.github.io/map-lense/landing/
+
 <a href="https://buymeacoffee.com/agarnung"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-agarnung-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee" height="28"></a>
 
 ![Vista de la aplicación](docs/preview.png)
