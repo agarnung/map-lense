@@ -23,16 +23,7 @@ region?* The answer is built with cascading search layers, not a single query.
 
 ## Demo video
 
-[![MapLense preview](docs/preview.gif)](docs/maplense-demo.mp4)
-
-[Watch the full video (~2:14)](docs/maplense-demo.mp4)
-
-A **~2:14** video presenting MapLense and its use cases: place search, faces of
-Cusco, nature of Cape Town, food of Senegal, monuments of Santorini, Asian food,
-granularity, base maps, photo detail, mobile and privacy.
-
-If the GIF does not load on GitHub, open the video from the link or download it
-from [`docs/`](docs/).
+Coming soon on YouTube.
 
 ## Landing SPA
 
@@ -367,8 +358,7 @@ src/
 scripts/        asset preparation and data generation
 docs/
   screenshots/        real screenshots of use and results
-  preview.gif         animated video preview
-  maplense-demo.mp4    final demo video
+
 ```
 
 ## License

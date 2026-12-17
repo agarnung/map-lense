@@ -24,17 +24,7 @@ consulta.
 
 ## Vídeo demo
 
-[![Vista previa de MapLense](docs/preview.gif)](docs/maplense-demo.mp4)
-
-[Ver el vídeo completo (~2:14)](docs/maplense-demo.mp4)
-
-Vídeo de **~2:14** que presenta MapLense y sus casos de uso: búsqueda de
-lugares, rostros de Cusco, naturaleza de Ciudad del Cabo, comida de Senegal,
-monumentos de Santorini, comida asiática, granularidad, mapas base, ficha de
-foto, móvil y privacidad.
-
-Si el GIF no carga en GitHub, abre el vídeo desde el enlace o descárgalo desde
-[`docs/`](docs/).
+Próximamente en YouTube.
 
 ## Landing SPA
 
@@ -366,8 +356,7 @@ src/
 scripts/        preparación de assets y generación de datos
 docs/
   screenshots/        capturas reales de uso y resultados
-  preview.gif         vista previa animada del vídeo
-  maplense-demo.mp4    vídeo demo final
+
 ```
 
 ## Licencia
