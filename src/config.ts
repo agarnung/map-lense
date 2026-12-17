@@ -284,7 +284,7 @@ export const SORT_MODES: {
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
-  granularity: 'city',
+  granularity: 'country',
   contentTypes: ['faces'],
   faceOnly: true,
   deepScan: true,

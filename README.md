@@ -81,8 +81,9 @@ El botón también está en la app: barra superior, «Cómo funciona» y pie del
 - **Mapa mundial interactivo** con MapLibre GL y OpenFreeMap (sin claves, sin
   límites de tiles).
 - **Cuatro modos de mapa**: oscuro, claro, satélite (por defecto) y relieve (teselas de Esri y OpenFreeMap).
-- **Granularidad variable**: continente, país, región, provincia o ciudad. La
-  ciudad solo se usa si es capital de provincia; si no, se muestra su provincia.
+- **Granularidad variable**: continente, país (por defecto), región, provincia o
+  ciudad. La ciudad solo se usa si es capital de provincia; si no, se muestra su
+  provincia.
 - **Máximo de fotos configurable** (5–50) para no saturar la galería.
 - **Tema claro y oscuro** con un botón de icono, y **cambio de idioma ES/EN**
   en toda la interfaz (español por defecto).

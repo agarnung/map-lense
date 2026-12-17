@@ -80,8 +80,9 @@ The button is also in the app: top bar, "How it works" and panel footer.
   limits).
 - **Four map modes**: dark, light, satellite (default) and relief (Esri and
   OpenFreeMap tiles).
-- **Variable granularity**: continent, country, region, province or city. The city is
-  only used if it is a province capital; otherwise its province is shown.
+- **Variable granularity**: continent, country (default), region, province or city.
+  The city is only used if it is a province capital; otherwise its province is
+  shown.
 - **Configurable photo limit** (5–50) to keep the gallery from getting crowded.
 - **Light and dark theme** with an icon button, and **ES/EN language switching**
   across the whole interface (Spanish by default).
