@@ -19,8 +19,7 @@ through a face detector that runs **in your browser**: the main face is cropped,
 images without people are discarded and quality is scored.
 
 The idea comes from a simple question: *what are the people of India like by
-region?* The answer is built with cascading search layers, not a single query. The
-former name, **Faces of the World**, lives on as the faces mode.
+region?* The answer is built with cascading search layers, not a single query.
 
 ## Demo video
 

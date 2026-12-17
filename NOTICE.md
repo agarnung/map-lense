@@ -1,6 +1,6 @@
 # Avisos y atribuciones
 
-MapLense (código; antes Rostros del Mundo) se distribuye bajo licencia MIT. Ver [LICENSE](LICENSE).
+MapLense (código) se distribuye bajo licencia MIT. Ver [LICENSE](LICENSE).
 
 ## Datos y servicios de mapas
 

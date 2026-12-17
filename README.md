@@ -20,7 +20,7 @@ el rostro principal, se descartan las imágenes sin personas y se puntúa la cal
 
 La idea nace de una duda sencilla: *¿cómo serán las personas de India según la
 región?* La respuesta se construye con capas de búsqueda en cascada, no con una sola
-consulta. El nombre anterior, **Rostros del Mundo**, sigue vivo como modo de rostros.
+consulta.
 
 ## Vídeo demo
 

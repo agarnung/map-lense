@@ -14,8 +14,6 @@ export const APP = {
   nameEn: 'MapLense',
   tagline: 'Un atlas visual para descubrir rostros, lugares, naturaleza y comida de cada lugar.',
   taglineEn: 'A visual atlas to discover faces, places, nature and food from every place.',
-  legacyName: 'Rostros del Mundo',
-  legacyNameEn: 'Faces of the World',
   repo: 'map-lense',
   github: 'https://github.com/agarnung/map-lense',
   coffee: 'https://buymeacoffee.com/agarnung',
