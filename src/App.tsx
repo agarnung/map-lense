@@ -182,7 +182,7 @@ export default function App() {
         }
         setToast(t(key));
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+      { enableHighAccuracy: false, timeout: 30000, maximumAge: 600000 },
     );
   }, [t]);
 

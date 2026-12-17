@@ -196,7 +196,8 @@ const es: Dict = {
   'toast.locationDenied':
     'Permiso de ubicación denegado. Actívalo en el navegador.',
   'toast.locationUnavailable': 'Ubicación no disponible en este momento.',
-  'toast.locationTimeout': 'Se agotó el tiempo para obtener tu ubicación.',
+  'toast.locationTimeout':
+    'Se agotó el tiempo para obtener tu ubicación. Inténtalo de nuevo.',
   'error.generic': 'Error inesperado',
   'scope.countriesSampled': '{n} países muestreados',
 };
@@ -387,7 +388,8 @@ const en: Dict = {
   'toast.locationDenied':
     'Location permission denied. Enable it in your browser.',
   'toast.locationUnavailable': 'Location is not available right now.',
-  'toast.locationTimeout': 'Timed out while getting your location.',
+  'toast.locationTimeout':
+    'Timed out while getting your location. Please try again.',
   'error.generic': 'Unexpected error',
   'scope.countriesSampled': '{n} countries sampled',
 };
