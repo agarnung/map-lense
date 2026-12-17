@@ -291,7 +291,7 @@ export const DEFAULT_SETTINGS: Settings = {
   faceOnly: true,
   deepScan: true,
   showBorders: true,
-  mapMode: 'dark',
+  mapMode: 'satellite',
   sources: {
     wikidata: true,
     'commons-category': true,

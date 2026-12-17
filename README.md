@@ -22,15 +22,9 @@ consulta. El nombre anterior, **Rostros del Mundo**, sigue vivo como modo de ros
 
 ## Vídeo demo
 
-<video
-  src="https://github.com/agarnung/map-lense/raw/main/video-edit/maplense-demo.mp4"
-  poster="https://github.com/agarnung/map-lense/raw/main/video-edit/thumbnail.png"
-  controls
-  playsinline
-  width="100%"
-></video>
+[![Vista previa de MapLense](video-edit/preview.gif)](video-edit/maplense-demo.mp4)
 
-[![Vídeo demo](video-edit/thumbnail.png)](video-edit/maplense-demo.mp4)
+[Ver el vídeo completo (~2:14)](video-edit/maplense-demo.mp4)
 
 Vídeo de **~2:14** que presenta MapLense y sus casos de uso: búsqueda de
 lugares, rostros de Cusco, naturaleza de Ciudad del Cabo, comida de Senegal,
@@ -39,8 +33,8 @@ foto, móvil y privacidad. Subtítulos en
 `video-edit/maplense-demo.es.srt`. Ver
 [`video-edit/README.md`](video-edit/README.md) para regenerarlo.
 
-Si el reproductor no aparece en GitHub, abre el vídeo desde la miniatura o
-descárgalo desde [`video-edit/`](video-edit/).
+Si el GIF no carga en GitHub, abre el vídeo desde el enlace o descárgalo desde
+[`video-edit/`](video-edit/).
 
 ## Landing SPA
 
@@ -78,9 +72,6 @@ capturas.
 Si te resulta útil o curioso, puedes invitarme un café:
 **[buymeacoffee.com/agarnung](https://buymeacoffee.com/agarnung)**
 
-Plan de difusión y promoción (canales por prioridad, mensajes y reglas):
-[docs/DIFUSION.md](docs/DIFUSION.md).
-
 El botón también está en la app: barra superior, «Cómo funciona» y pie del panel.
 
 ---
@@ -89,7 +80,7 @@ El botón también está en la app: barra superior, «Cómo funciona» y pie del
 
 - **Mapa mundial interactivo** con MapLibre GL y OpenFreeMap (sin claves, sin
   límites de tiles).
-- **Cuatro modos de mapa**: oscuro, claro, satélite y relieve (teselas de Esri y OpenFreeMap).
+- **Cuatro modos de mapa**: oscuro, claro, satélite (por defecto) y relieve (teselas de Esri y OpenFreeMap).
 - **Granularidad variable**: continente, país, región, provincia o ciudad. La
   ciudad solo se usa si es capital de provincia; si no, se muestra su provincia.
 - **Máximo de fotos configurable** (5–50) para no saturar la galería.
@@ -327,7 +318,6 @@ src/
 scripts/        preparación de assets y generación de datos
 docs/
   screenshots/  capturas reales de uso y resultados
-  LINKEDIN.md   post optimizado para difusión
 video-edit/     vídeo demo, voz, subtítulos y montaje reproducible
 ```
 

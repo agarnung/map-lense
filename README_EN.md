@@ -22,15 +22,9 @@ former name, **Faces of the World**, lives on as the faces mode.
 
 ## Demo video
 
-<video
-  src="https://github.com/agarnung/map-lense/raw/main/video-edit/maplense-demo.mp4"
-  poster="https://github.com/agarnung/map-lense/raw/main/video-edit/thumbnail.png"
-  controls
-  playsinline
-  width="100%"
-></video>
+[![MapLense preview](video-edit/preview.gif)](video-edit/maplense-demo.mp4)
 
-[![Demo video](video-edit/thumbnail.png)](video-edit/maplense-demo.mp4)
+[Watch the full video (~2:14)](video-edit/maplense-demo.mp4)
 
 A **~2:14** video presenting MapLense and its use cases: place search, faces of
 Cusco, nature of Cape Town, food of Senegal, monuments of Santorini, Asian food,
@@ -38,8 +32,8 @@ granularity, base maps, photo detail, mobile and privacy. Subtitles in
 `video-edit/maplense-demo.es.srt`. See
 [`video-edit/README.md`](video-edit/README.md) to regenerate it.
 
-If the player does not appear on GitHub, open the video from the thumbnail or
-download it from [`video-edit/`](video-edit/).
+If the GIF does not load on GitHub, open the video from the link or download it
+from [`video-edit/`](video-edit/).
 
 ## Landing SPA
 
@@ -77,9 +71,6 @@ the screenshots.
 If you find it useful or curious, you can buy me a coffee:
 **[buymeacoffee.com/agarnung](https://buymeacoffee.com/agarnung)**
 
-Outreach and promotion plan (channels by priority, messages and rules):
-[docs/DIFUSION.md](docs/DIFUSION.md).
-
 The button is also in the app: top bar, "How it works" and panel footer.
 
 ---
@@ -88,8 +79,8 @@ The button is also in the app: top bar, "How it works" and panel footer.
 
 - **Interactive world map** with MapLibre GL and OpenFreeMap (no keys, no tile
   limits).
-- **Four map modes**: dark, light, satellite and relief (Esri and OpenFreeMap
-  tiles).
+- **Four map modes**: dark, light, satellite (default) and relief (Esri and
+  OpenFreeMap tiles).
 - **Variable granularity**: continent, country, region, province or city. The city is
   only used if it is a province capital; otherwise its province is shown.
 - **Configurable photo limit** (5–50) to keep the gallery from getting crowded.
@@ -329,7 +320,6 @@ src/
 scripts/        asset preparation and data generation
 docs/
   screenshots/  real screenshots of use and results
-  LINKEDIN.md   post optimized for outreach
 video-edit/     demo video, voice, subtitles and reproducible edit
 ```
 
