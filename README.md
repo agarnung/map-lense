@@ -24,19 +24,17 @@ consulta.
 
 ## Vídeo demo
 
-[![Vista previa de MapLense](video-edit/preview.gif)](video-edit/maplense-demo.mp4)
+[![Vista previa de MapLense](docs/preview.gif)](docs/maplense-demo.mp4)
 
-[Ver el vídeo completo (~2:14)](video-edit/maplense-demo.mp4)
+[Ver el vídeo completo (~2:14)](docs/maplense-demo.mp4)
 
 Vídeo de **~2:14** que presenta MapLense y sus casos de uso: búsqueda de
 lugares, rostros de Cusco, naturaleza de Ciudad del Cabo, comida de Senegal,
 monumentos de Santorini, comida asiática, granularidad, mapas base, ficha de
-foto, móvil y privacidad. Subtítulos en
-`video-edit/maplense-demo.es.srt`. Ver
-[`video-edit/README.md`](video-edit/README.md) para regenerarlo.
+foto, móvil y privacidad.
 
 Si el GIF no carga en GitHub, abre el vídeo desde el enlace o descárgalo desde
-[`video-edit/`](video-edit/).
+[`docs/`](docs/).
 
 ## Landing SPA
 
@@ -319,8 +317,9 @@ src/
   lib/          geo, wikidata, commons, openverse, caras, caché, orden
 scripts/        preparación de assets y generación de datos
 docs/
-  screenshots/  capturas reales de uso y resultados
-video-edit/     vídeo demo, voz, subtítulos y montaje reproducible
+  screenshots/        capturas reales de uso y resultados
+  preview.gif         vista previa animada del vídeo
+  maplense-demo.mp4    vídeo demo final
 ```
 
 ## Licencia

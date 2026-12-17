@@ -26,7 +26,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     watch: {
-      ignored: ['**/video-edit/**', '**/docs/**', '**/dist/**', '**/public/data/**'],
+      ignored: ['**/docs/**', '**/dist/**', '**/public/data/**'],
       usePolling: true,
       interval: 800,
     },

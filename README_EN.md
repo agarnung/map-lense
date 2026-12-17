@@ -23,18 +23,16 @@ region?* The answer is built with cascading search layers, not a single query.
 
 ## Demo video
 
-[![MapLense preview](video-edit/preview.gif)](video-edit/maplense-demo.mp4)
+[![MapLense preview](docs/preview.gif)](docs/maplense-demo.mp4)
 
-[Watch the full video (~2:14)](video-edit/maplense-demo.mp4)
+[Watch the full video (~2:14)](docs/maplense-demo.mp4)
 
 A **~2:14** video presenting MapLense and its use cases: place search, faces of
 Cusco, nature of Cape Town, food of Senegal, monuments of Santorini, Asian food,
-granularity, base maps, photo detail, mobile and privacy. Subtitles in
-`video-edit/maplense-demo.es.srt`. See
-[`video-edit/README.md`](video-edit/README.md) to regenerate it.
+granularity, base maps, photo detail, mobile and privacy.
 
 If the GIF does not load on GitHub, open the video from the link or download it
-from [`video-edit/`](video-edit/).
+from [`docs/`](docs/).
 
 ## Landing SPA
 
@@ -320,8 +318,9 @@ src/
   lib/          geo, wikidata, commons, openverse, faces, cache, sorting
 scripts/        asset preparation and data generation
 docs/
-  screenshots/  real screenshots of use and results
-video-edit/     demo video, voice, subtitles and reproducible edit
+  screenshots/        real screenshots of use and results
+  preview.gif         animated video preview
+  maplense-demo.mp4    final demo video
 ```
 
 ## License
