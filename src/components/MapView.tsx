@@ -1604,8 +1604,8 @@ export function MapView({
       tr.setCenter(target);
       if (zoomDelta) tr.setZoom(tr.zoom + zoomDelta);
       map.triggerRepaint();
-      map.fire(new Event('move'));
-      if (zoomDelta) map.fire(new Event('zoom'));
+      map.fire(new maplibregl.Event('move'));
+      if (zoomDelta) map.fire(new maplibregl.Event('zoom'));
       frame = requestAnimationFrame(tick);
     };
 
@@ -1639,6 +1639,22 @@ export function MapView({
 
     const onKeyUp = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
+      if (key === 'shift') {
+        pressed.delete('shift');
+        return;
+      }
+      if (
+        ['+', '=', '-', '_'].includes(key) ||
+        ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(event.code)
+      ) {
+        const zoomIn =
+          key === '+' ||
+          key === '=' ||
+          event.code === 'Equal' ||
+          event.code === 'NumpadAdd';
+        pressed.delete(zoomIn ? 'zoom-in' : 'zoom-out');
+        return;
+      }
       pressed.delete(key);
     };
 
