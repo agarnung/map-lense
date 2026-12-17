@@ -1599,7 +1599,7 @@ export function MapView({
       const tr = map.transform;
       const centerPoint = map.project(tr.center);
       const target = map.unproject(
-        centerPoint.add(new maplibregl.Point(-dx, -dy)),
+        centerPoint.add(new maplibregl.Point(dx, dy)),
       );
       tr.setCenter(target);
       if (zoomDelta) tr.setZoom(tr.zoom + zoomDelta);
