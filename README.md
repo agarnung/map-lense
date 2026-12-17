@@ -294,6 +294,53 @@ Si publicas en otro repositorio, actualiza el enlace de GitHub en
   de OpenStreetMap; satélite y relieve: Esri. Imágenes: Wikimedia Commons,
   Wikidata y Openverse.
 
+## Atribuciones
+
+MapLense (código) se distribuye bajo licencia MIT. Ver [LICENSE](LICENSE).
+
+**Datos y servicios de mapas**
+
+- **OpenFreeMap** — estilos vectoriales y teselas. Datos de **OpenMapTiles** y
+  **OpenStreetMap** (© colaboradores de OpenStreetMap, ODbL 1.0).
+  https://openfreemap.org/ · https://www.openstreetmap.org/copyright
+- **Esri — World Imagery** (satélite) y **World Shaded Relief** (relieve).
+  © Esri, Maxar, Earthstar Geographics y colaboradores.
+  https://www.esri.com/
+- **Natural Earth** — polígonos de países (dominio público).
+  https://www.naturalearthdata.com/
+- **geoBoundaries** — límites administrativos ADM1/ADM2 (CC BY 4.0).
+  https://www.geoboundaries.org/
+- **GeoNames** — capitales administrativas (CC BY 4.0).
+  https://www.geonames.org/
+- **BigDataCloud** — geocodificación inversa (API gratuita).
+  https://www.bigdatacloud.com/
+- **Nominatim / OpenStreetMap** — geocodificación inversa de respaldo (ODbL).
+  https://nominatim.org/
+- **Photon** — búsqueda de lugares por texto, dirección y coordenadas sobre
+  datos de OpenStreetMap (ODbL). https://photon.komoot.io/
+
+**Imágenes y datos asociados**
+
+- **Wikimedia Commons** — fotografías bajo sus licencias individuales; la interfaz
+  muestra autoría y licencia de cada imagen.
+- **Wikidata** — datos estructurados (CC0). https://www.wikidata.org/
+- **Openverse** — imágenes Creative Commons; cada imagen conserva su licencia.
+  https://openverse.org/
+- **iNaturalist** — fauna y flora; cada foto conserva su licencia y autoría.
+  https://www.inaturalist.org/
+- **GBIF** — registros de biodiversidad; cada imagen conserva su licencia.
+  https://www.gbif.org/
+
+**Software**
+
+- **MapLibre GL JS** (BSD 3-Clause), **React** (MIT), **Vite** (MIT),
+  **TypeScript** (Apache 2.0), **topojson-client** y **world-atlas** (ISC).
+- **geojson-antimeridian-cut** (MIT) y **lucide-react** (ISC).
+- **MediaPipe Tasks Vision** (Apache 2.0).
+- **Fraunces**, **Inter** y **Atkinson Hyperlegible** (SIL Open Font License).
+
+Las marcas y logotipos pertenecen a sus respectivos titulares.
+
 ## Limitaciones
 
 - La disponibilidad depende de APIs públicas; pueden limitar peticiones (429) o
