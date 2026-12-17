@@ -193,6 +193,10 @@ const es: Dict = {
   'toast.surprise': '{name} · {note}',
   'toast.geolocationUnsupported': 'Tu navegador no permite geolocalización',
   'toast.locationError': 'No se pudo obtener tu ubicación',
+  'toast.locationDenied':
+    'Permiso de ubicación denegado. Actívalo en el navegador.',
+  'toast.locationUnavailable': 'Ubicación no disponible en este momento.',
+  'toast.locationTimeout': 'Se agotó el tiempo para obtener tu ubicación.',
   'error.generic': 'Error inesperado',
   'scope.countriesSampled': '{n} países muestreados',
 };
@@ -380,6 +384,10 @@ const en: Dict = {
   'toast.surprise': '{name} · {note}',
   'toast.geolocationUnsupported': 'Your browser does not allow geolocation',
   'toast.locationError': 'Could not get your location',
+  'toast.locationDenied':
+    'Location permission denied. Enable it in your browser.',
+  'toast.locationUnavailable': 'Location is not available right now.',
+  'toast.locationTimeout': 'Timed out while getting your location.',
   'error.generic': 'Unexpected error',
   'scope.countriesSampled': '{n} countries sampled',
 };

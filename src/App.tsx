@@ -169,9 +169,18 @@ export default function App() {
           position.coords.longitude,
         );
       },
-      () => {
+      (error) => {
         setLocating(false);
-        setToast(t('toast.locationError'));
+        const key =
+          error.code === 1
+            ? 'toast.locationDenied'
+            : error.code === 2
+              ? 'toast.locationUnavailable'
+              : 'toast.locationTimeout';
+        if (import.meta.env.DEV) {
+          console.info('[geo] location error', error.code, error.message);
+        }
+        setToast(t(key));
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
     );
