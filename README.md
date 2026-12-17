@@ -1,252 +1,254 @@
 # MapLense
 
-> 🇬🇧 [Read this README in English](README_EN.md)
+> 🇪🇸 [Leer este README en español](README.es.md)
 
-> Un atlas visual interactivo: recorre el mapa, haz clic en cualquier lugar y
-> descubre sus rostros, lugares, naturaleza y comida.
+> An interactive visual atlas: roam the map, click anywhere and discover its
+> faces, places, nature and food.
 
 **App:** https://agarnung.github.io/map-lense/ · **Landing:** https://agarnung.github.io/map-lense/landing/
 
 <a href="https://buymeacoffee.com/agarnung"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-agarnung-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee" height="28"></a>
 
-![Vista de la aplicación](docs/preview.png)
+![Application view](docs/preview.png)
 
-**MapLense** es una aplicación 100 % estática (sin backend) que, al hacer clic en
-un punto del mapa, resuelve su jerarquía administrativa y busca fotografías de ese
-lugar en varias fuentes públicas, ordenadas por fiabilidad. Puedes elegir **Rostros**,
-**Lugares**, **Naturaleza** o **Comida**. En modo rostros,
-cada foto pasa por un detector de caras que se ejecuta **en tu navegador**: se recorta
-el rostro principal, se descartan las imágenes sin personas y se puntúa la calidad.
+**MapLense** is a 100% static application (no backend) that, when you click on a
+point on the map, resolves its administrative hierarchy and searches for photos of
+that place across several public sources, ordered by reliability. You can choose
+**Faces**, **Places**, **Nature** or **Food**. In faces mode, every photo goes
+through a face detector that runs **in your browser**: the main face is cropped,
+images without people are discarded and quality is scored.
 
-La idea nace de una duda sencilla: *¿cómo serán las personas de India según la
-región?* La respuesta se construye con capas de búsqueda en cascada, no con una sola
-consulta.
+The idea comes from a simple question: *what are the people of India like by
+region?* The answer is built with cascading search layers, not a single query.
 
-## Vídeo demo
+## Demo video
 
-Próximamente en YouTube.
+Coming soon on YouTube.
 
 ## Landing SPA
 
-La landing reutiliza las capturas reales de la app en diapositivas animadas con
-preguntas y respuestas:
+The landing page reuses real app screenshots in animated slides with questions and
+answers:
 
-- Código: [`public/landing/index.html`](public/landing/index.html)
-- En local: `http://localhost:5173/landing/index.html`
-- En producción: `https://agarnung.github.io/map-lense/landing/`
+- Code: [`public/landing/index.html`](public/landing/index.html)
+- Locally: `http://localhost:5173/landing/index.html`
+- In production: `https://agarnung.github.io/map-lense/landing/`
 
-Incluye `prefers-reduced-motion`, navegación con teclado, swipe, rueda horizontal,
-pausa, switch ES/EN y enlaces a la app, GitHub y Buy Me a Coffee. Las imágenes
-viven en [`public/landing/img/`](public/landing/img/). El código es reutilizable:
-para otro proyecto solo hay que cambiar [`slides.js`](public/landing/slides.js) y las
-capturas.
+It includes `prefers-reduced-motion`, keyboard navigation, swipe, horizontal wheel,
+pause, an ES/EN switch and links to the app, GitHub and Buy Me a Coffee. Images
+live in [`public/landing/img/`](public/landing/img/). The code is reusable: for
+another project you only need to change [`slides.js`](public/landing/slides.js) and
+the screenshots.
 
-## Capturas reales
+## Real screenshots
 
-| Inicio | Buscar lugar |
+| Home | Search place |
 |---|---|
-| ![Inicio](docs/screenshots/01-home.png) | ![Buscar lugar](docs/screenshots/02-search.png) |
-| **Rostros de Cusco** | **Naturaleza de Cusco** |
-| ![Rostros](docs/screenshots/03-cusco-mixed.png) | ![Naturaleza](docs/screenshots/08-nature.png) |
-| **Comida de Jaipur** | **Lugares de Cusco** |
-| ![Comida](docs/screenshots/09-food.png) | ![Lugares](docs/screenshots/10-places.png) |
-| **Ajustes y fuentes** | **Ficha con caja de cara** |
-| ![Ajustes](docs/screenshots/04-settings.png) | ![Ficha](docs/screenshots/05-lightbox.png) |
-| **Satélite** | **Cómo funciona** |
-| ![Satélite](docs/screenshots/06-satellite.png) | ![Cómo funciona](docs/screenshots/07-about.png) |
-| **Móvil** | **Mapa y contenido** |
-| ![Móvil](docs/screenshots/11-mobile.png) | ![Inicio](docs/screenshots/01-home.png) |
+| ![Home](docs/screenshots/01-home.png) | ![Search place](docs/screenshots/02-search.png) |
+| **Faces of Cusco** | **Nature of Cusco** |
+| ![Faces](docs/screenshots/03-cusco-mixed.png) | ![Nature](docs/screenshots/08-nature.png) |
+| **Food of Jaipur** | **Places of Cusco** |
+| ![Food](docs/screenshots/09-food.png) | ![Places](docs/screenshots/10-places.png) |
+| **Settings and sources** | **Detail with face box** |
+| ![Settings](docs/screenshots/04-settings.png) | ![Detail](docs/screenshots/05-lightbox.png) |
+| **Satellite** | **How it works** |
+| ![Satellite](docs/screenshots/06-satellite.png) | ![How it works](docs/screenshots/07-about.png) |
+| **Mobile** | **Map and content** |
+| ![Mobile](docs/screenshots/11-mobile.png) | ![Home](docs/screenshots/01-home.png) |
 
-## Apoya el proyecto
+## Support the project
 
-Si te resulta útil o curioso, puedes invitarme un café:
+If you find it useful or curious, you can buy me a coffee:
 **[buymeacoffee.com/agarnung](https://buymeacoffee.com/agarnung)**
 
-El botón también está en la app: barra superior, «Cómo funciona» y pie del panel.
+The button is also in the app: top bar, "How it works" and panel footer.
 
 ---
 
-## Qué incluye
+## What's included
 
-- **Mapa mundial interactivo** con MapLibre GL y OpenFreeMap (sin claves, sin
-  límites de tiles).
-- **Cuatro modos de mapa**: oscuro, claro, satélite (por defecto) y relieve (teselas de Esri y OpenFreeMap).
-- **Granularidad variable**: continente, país (por defecto), región, provincia o
-  ciudad. La ciudad solo se usa si es capital de provincia; si no, se muestra su
-  provincia.
-- **Máximo de fotos configurable** (5–50) para no saturar la galería.
-- **Tema claro y oscuro** con un botón de icono, y **cambio de idioma ES/EN**
-  en toda la interfaz (español por defecto).
-- **Panel redimensionable** con rejilla adaptativa: al ensanchar o estrechar el
-  lateral, las tarjetas se recolocan solas.
-- **Resaltado según granularidad**: con continente se ilumina el continente
-  completo; con país, región, provincia o ciudad se ilumina el país del punto.
-- **Ocho fuentes en cascada**, ordenadas por fiabilidad y conmutables.
-- **Cuatro tipos de contenido**: Rostros, Lugares, Naturaleza (fauna y flora) y Comida.
-- **Detección y validación de caras en el navegador** con MediaPipe (BlazeFace +
-  FaceLandmarker). Sin subir imágenes a ningún servidor.
-- **Filtro de falsos positivos**: se descartan edificios, estatuas, dibujos,
-  caricaturas, pinturas y mapas mediante metadatos, geometría facial y malla facial.
-- **Recorte automático del rostro** y descarte de imágenes sin personas.
-- **Resultados progresivos**: la primera foto aparece en ~3 s y las caras se van
-  añadiendo a medida que termina cada análisis.
-- **Orden configurable**: variedad (mezcla fuentes), calidad o aleatorio.
-- **Enlaces profundos**: cada búsqueda actualiza el hash de la URL, p. ej.
-  `#26.9124,75.7873,city`, para compartir el lugar exacto.
-- **«Sorpréndeme»**, **«Mi ubicación»** y **«Buscar lugar»** por ciudad,
-  dirección o coordenadas (Photon/OpenStreetMap).
-- **Caché local** de resultados (7 días) para acelerar búsquedas repetidas.
-- **Deduplicación** de imágenes entre fuentes y tipos de contenido.
-- **Diseño responsive** con panel lateral en escritorio y hoja inferior en móvil.
-- **Navegación con teclado**: WASD o flechas para moverte y `+`/`−` para zoom,
-  incluso a la vez.
+- **Interactive world map** with MapLibre GL and OpenFreeMap (no keys, no tile
+  limits).
+- **Four map modes**: dark, light, satellite (default) and relief (Esri and
+  OpenFreeMap tiles).
+- **Variable granularity**: continent, country (default), region, province or city.
+  The city is only used if it is a province capital; otherwise its province is
+  shown.
+- **Configurable photo limit** (5–50) to keep the gallery from getting crowded.
+- **Light and dark theme** with an icon button, and **ES/EN language switching**
+  across the whole interface (Spanish by default).
+- **Resizable panel** with an adaptive grid: as you widen or narrow the sidebar,
+  cards reflow on their own.
+- **Highlight by granularity**: with continent, the whole continent lights up; with
+  country, region, province or city, the country of the point lights up.
+- **Eight cascading sources**, ordered by reliability and toggleable.
+- **Four content types**: Faces, Places, Nature (fauna and flora) and Food.
+- **On-device face detection and validation** with MediaPipe (BlazeFace +
+  FaceLandmarker). No images uploaded to any server.
+- **False-positive filter**: buildings, statues, drawings, cartoons, paintings and maps
+  are discarded using metadata, face geometry and face mesh.
+- **Automatic face cropping** and discarding of images without people.
+- **Progressive results**: the first photo appears in ~3 s and faces are added as each
+  analysis finishes.
+- **Configurable order**: variety (mixes sources), quality or random.
+- **Deep links**: each search updates the URL hash, e.g.
+  `#26.9124,75.7873,city`, to share the exact place.
+- **"Surprise me"**, **"My location"** and **"Search place"** by city, address or
+  coordinates (Photon/OpenStreetMap).
+- **Local cache** of results (7 days) to speed up repeated searches.
+- **Deduplication** of images across sources and content types.
+- **Responsive design** with a side panel on desktop and a bottom sheet on mobile.
+- **Keyboard navigation**: WASD or arrows to move and `+`/`−` to zoom, even at the
+  same time.
 
 ---
 
-## Cómo funciona
+## How it works
 
-El flujo tiene cinco etapas visibles en la interfaz:
+The flow has five stages visible in the interface:
 
-1. **Lugar** — geocodificación inversa del punto elegido (BigDataCloud; si falla,
-   OpenStreetMap Nominatim). Devuelve continente, país, región, ciudad y sus QID de
-   Wikidata.
-2. **Entidades** — se resuelven los identificadores de Wikidata que falten y se
-   obtienen los gentilicios en inglés (`Indian`, `Rajasthani`, `Jaipuri`…).
-3. **Fuentes** — se lanzan en paralelo las fuentes activas para el tipo de
-   contenido elegido: rostros, lugares, naturaleza o comida.
-4. **Fotos** — se resuelven miniaturas, autoría y licencia de cada archivo de
-   Wikimedia Commons, iNaturalist, GBIF u Openverse.
-5. **Contenido** — MediaPipe detecta y valida rostros; naturaleza y comida usan
-   filtros de texto, lugar y licencia; los lugares se validan por categoría y
-   coordenadas.
+1. **Place** — reverse geocoding of the chosen point (BigDataCloud; if it fails,
+   OpenStreetMap Nominatim). Returns continent, country, region, city and their
+   Wikidata QIDs.
+2. **Entities** — missing Wikidata identifiers are resolved and English demonyms are
+   fetched (`Indian`, `Rajasthani`, `Jaipuri`…).
+3. **Sources** — active sources for the chosen content type are launched in
+   parallel: faces, places, nature or food.
+4. **Photos** — thumbnails, credit and license are resolved for each Wikimedia
+   Commons, iNaturalist, GBIF or Openverse file.
+5. **Content** — MediaPipe detects and validates faces; nature and food use text,
+   place and license filters; places are validated by category and coordinates.
 
-### Fuentes, de mayor a menor fiabilidad
+### Sources, from most to least reliable
 
-| # | Fuente | Qué aporta | Tipos |
-|---|--------|------------|-------|
-| 1 | **Personas notables** (Wikidata) | Personas nacidas en el lugar, con foto y nombre (`P19` + `P18`). | Rostros |
-| 2 | **iNaturalist** | Observaciones de fauna y flora con foto, licencia y lugar. | Naturaleza |
-| 3 | **GBIF** | Registros de biodiversidad con imagen y licencia. | Naturaleza |
-| 4 | **Categoría de Commons** | Archivos de categorías como `People of India`, `Landscapes of Jaipur`, `Flora of Kenya` o `Cuisine of Niger`. | Todos |
-| 5 | **Wikipedia** | Imágenes contextuales del artículo del lugar. | Rostros y lugares |
-| 6 | **Búsqueda en Commons** | Consultas por nombre, gentilicio, retrato, paisaje, fauna o comida. | Todos |
-| 7 | **Fotos cercanas** (geosearch) | Archivos geolocalizados en un radio alrededor del punto. | Todos |
-| 8 | **Openverse** | Buscador abierto de imágenes Creative Commons. | Todos |
+| # | Source | What it provides | Types |
+|---|--------|------------------|-------|
+| 1 | **Notable people** (Wikidata) | People born in the place, with photo and name (`P19` + `P18`). | Faces |
+| 2 | **iNaturalist** | Fauna and flora observations with photo, license and place. | Nature |
+| 3 | **GBIF** | Biodiversity records with image and license. | Nature |
+| 4 | **Commons category** | Files from categories such as `People of India`, `Landscapes of Jaipur`, `Flora of Kenya` or `Cuisine of Niger`. | All |
+| 5 | **Wikipedia** | Contextual images from the place article. | Faces and places |
+| 6 | **Commons search** | Queries by name, demonym, portrait, landscape, fauna or food. | All |
+| 7 | **Nearby photos** (geosearch) | Geolocated files within a radius around the point. | All |
+| 8 | **Openverse** | Open Creative Commons image search. | All |
 
-Las fuentes se pueden desactivar por separado. Además:
+Sources can be disabled individually. In addition:
 
-- **Contenido múltiple**: puedes activar Rostros, Lugares, Naturaleza o Comida
-  a la vez; siempre debe quedar al menos uno.
-- **Solo con caras**: oculta las imágenes sin una cara detectada.
-- **Escaneo profundo**: si el modelo de corto alcance no encuentra caras, prueba
-  el de rango completo (grupos, gente a distancia).
+- **Multiple content**: you can enable Faces, Places, Nature or Food at the same
+  time; at least one must always remain.
+- **Faces only**: hides images without a detected face.
+- **Deep scan**: if the short-range model finds no faces, it tries the full-range
+  one (groups, people at a distance).
 
-### Detección y validación de caras
+### Face detection and validation
 
 - [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector)
-  con los detectores `blaze_face_short_range` y `blaze_face_full_range`.
-- **FaceLandmarker** valida cada recorte facial: solo se aceptan rostros con malla
-  facial plausible. Esto descarta carteles, edificios, estatuas y patrones.
-- Filtro de **metadatos y categorías** de Commons: se descartan pinturas, dibujos,
-  caricaturas, mapas, portadas, monumentos y arte público (`PD-Art`,
-  `Artworks`, `Montages`…).
-- Se ejecuta en **CPU** para máxima compatibilidad; el análisis es progresivo y por lotes.
-- Para cada foto se calcula: número de caras validadas, confianza, área del rostro y
-  orientación; el recorte del rostro principal se genera en un `<canvas>` local.
-- Las miniaturas de Wikimedia Commons, iNaturalist, GBIF y Openverse permiten CORS,
-  así que el análisis de píxeles funciona sin backend.
-- El detector de rango completo solo se ejecuta si el de corto alcance no valida nada,
-  para encontrar personas pequeñas en fotos de grupo sin penalizar el resto.
+  with the `blaze_face_short_range` and `blaze_face_full_range` detectors.
+- **FaceLandmarker** validates each face crop: only faces with a plausible face
+  mesh are accepted. This discards posters, buildings, statues and patterns.
+- **Commons metadata and category** filter: paintings, drawings, cartoons, maps,
+  covers, monuments and public art (`PD-Art`, `Artworks`, `Montages`…) are
+  discarded.
+- It runs on **CPU** for maximum compatibility; analysis is progressive and
+  batched.
+- For each photo it computes: number of validated faces, confidence, face area and
+  orientation; the main face crop is generated in a local `<canvas>`.
+- Wikimedia Commons, iNaturalist, GBIF and Openverse thumbnails allow CORS, so
+  pixel analysis works without a backend.
+- The full-range detector only runs if the short-range one validates nothing, to
+  find small people in group photos without penalizing the rest.
 
-### Ajustes de vista
+### View settings
 
-- **Máximo de fotos**: 5, 10, 20, 30 o 50 (30 por defecto). El pipeline recorta y detecta solo
-  ese número de fotos, así que la búsqueda se acorta.
-- **Mapa base**: oscuro o claro (OpenFreeMap), satélite o relieve (Esri). Las
-  fronteras y el resaltado se mantienen en los cuatro modos.
-- **Capitales de provincia**: en modo ciudad se muestran como referencia visual
-  (no son clicables); el clic resuelve la ciudad más cercana por geocodificación inversa.
-- **Panel redimensionable**: arrastra el borde izquierdo del panel; la rejilla de
-  fotos usa `auto-fill` y ajusta el número de columnas.
+- **Photo limit**: 5, 10, 20, 30 or 50 (30 by default). The pipeline crops and
+  detects only that number of photos, so searches are shorter.
+- **Base map**: dark or light (OpenFreeMap), satellite or relief (Esri). Borders
+  and highlighting are kept across all four modes.
+- **Province capitals**: in city mode they are shown as a visual reference (they are
+  not clickable); clicking resolves the nearest city by reverse geocoding.
+- **Resizable panel**: drag the left edge of the panel; the photo grid uses
+  `auto-fill` and adjusts the number of columns.
 
-### Puntuación y orden
+### Scoring and order
 
-Cada foto recibe una puntuación que combina:
+Each photo gets a score combining:
 
-- peso de la fuente (tier),
-- peso de la entidad (ciudad > región > país de respaldo),
-- confianza y área del rostro,
-- orientación vertical,
-- número de caras (se penalizan multitudes).
+- source weight (tier),
+- entity weight (city > region > fallback country),
+- face confidence and area,
+- vertical orientation,
+- number of faces (crowds are penalized).
 
-El orden por defecto es **Variedad**: se intercalan las fuentes para que la galería
-muestre gente notable, gente anónima de categorías, resultados de búsqueda, fotos del
-entorno y Openverse, sin que una sola fuente lo domine. También puedes ordenar por
-**Calidad** o **Aleatorio**.
+The default order is **Variety**: sources are interleaved so the gallery shows
+notable people, anonymous people from categories, search results, nearby photos and
+Openverse, without any single source dominating. You can also sort by **Quality** or
+**Random**.
 
 ---
 
 ## Stack
 
 - **React + TypeScript + Vite**
-- **MapLibre GL JS** con estilo y tiles de **OpenFreeMap**
-- **MediaPipe Tasks Vision** para detección de caras
-- **Wikimedia Commons / Wikidata / iNaturalist / GBIF / Openverse** como fuentes
-  de imágenes y biodiversidad
-- **BigDataCloud** y **OpenStreetMap Nominatim** para geocodificación inversa
-- **Photon** sobre OpenStreetMap para buscar lugares por texto, dirección o coordenadas
-- **Natural Earth** (vía `world-atlas`) para las fronteras del mapa
+- **MapLibre GL JS** with **OpenFreeMap** style and tiles
+- **MediaPipe Tasks Vision** for face detection
+- **Wikimedia Commons / Wikidata / iNaturalist / GBIF / Openverse** as image
+  and biodiversity sources
+- **BigDataCloud** and **OpenStreetMap Nominatim** for reverse geocoding
+- **Photon** on OpenStreetMap for place search by text, address or coordinates
+- **Natural Earth** (via `world-atlas`) for map borders
 
-No hay servidor propio: todo ocurre en el cliente.
+There is no server of our own: everything happens on the client.
 
 ---
 
-## Desarrollo local
+## Local development
 
-Requisitos: Node.js 20+ (probado con Node 22).
+Requirements: Node.js 20+ (tested with Node 22).
 
 ```bash
 npm install
 npm run dev
 ```
 
-`npm run dev` copia automáticamente el runtime WASM de MediaPipe y descarga los
-modelos `.tflite` a `public/` (están en `.gitignore` porque son artefactos).
+`npm run dev` automatically copies the MediaPipe WASM runtime and downloads the
+`.tflite` models into `public/` (they are in `.gitignore` because they are
+artifacts).
 
 Scripts:
 
 ```bash
-npm run dev        # servidor de desarrollo
-npm run build      # typecheck + build de producción en dist/
-npm run preview    # sirve dist/
-npm run typecheck  # solo TypeScript
-npm run assets     # copia wasm + descarga modelos
-npm run data       # regenera src/data/countries.ts desde Natural Earth
-npm run capitals   # regenera public/data/capitals/<ISO2>.geojson desde GeoNames (requiere `unzip`)
-npm run admin      # regenera regions.geojson y provinces.geojson (requiere `mapshaper` vía npx)
+npm run dev        # development server
+npm run build      # typecheck + production build in dist/
+npm run preview    # serves dist/
+npm run typecheck  # TypeScript only
+npm run assets     # copies wasm + downloads models
+npm run data       # regenerates src/data/countries.ts from Natural Earth
+npm run capitals   # regenerates public/data/capitals/<ISO2>.geojson from GeoNames (requires `unzip`)
+npm run admin      # regenerates regions.geojson and provinces.geojson (requires `mapshaper` via npx)
 ```
 
-`scripts/capture-landing.py` (capturas de la landing) requiere `requests` y
-`websocket-client`. No se ejecuta en `prebuild`.
+`scripts/capture-landing.py` (landing screenshots) requires `requests` and
+`websocket-client`. It does not run in `prebuild`.
 
 ---
 
-## Despliegue en GitHub Pages
+## Deploying to GitHub Pages
 
-El proyecto incluye `.github/workflows/deploy.yml`. Pasos:
+The project includes `.github/workflows/deploy.yml`. Steps:
 
-1. Genera los datos de capitales si no existen:
+1. Generate the capitals data if it does not exist:
 
    ```bash
    npm run capitals
    ```
 
-   Crea `public/data/capitals/<ISO2>.geojson` (245 archivos, ~8,8 MB en total).
-   **Deben commitearse**; no se generan en CI para no depender de GeoNames en
-   cada despliegue. No se commitean `node_modules`, `dist`, `public/mediapipe`
-   ni los modelos `.tflite/.task`: el `prebuild` los descarga y Vite los copia.
+   It creates `public/data/capitals/<ISO2>.geojson` (245 files, ~8.8 MB total).
+   **They must be committed**; they are not generated in CI so as not to depend on
+   GeoNames on every deploy. `node_modules`, `dist`, `public/mediapipe` and the
+   `.tflite/.task` models are not committed: `prebuild` downloads them and Vite
+   copies them.
 
-2. Crea un repositorio vacío (por ejemplo `agarnung/map-lense`) y sube:
+2. Create an empty repository (for example `agarnung/map-lense`) and push:
 
    ```bash
    git init
@@ -257,108 +259,108 @@ El proyecto incluye `.github/workflows/deploy.yml`. Pasos:
    git push -u origin main
    ```
 
-3. En **Settings → Pages → Build and deployment → Source**, elige
+3. In **Settings → Pages → Build and deployment → Source**, choose
    **GitHub Actions**.
 
-4. Cada push a `main` ejecuta `npm ci`, `npm run build` (typecheck + Vite,
-   con `prebuild` descargando MediaPipe) y publica `dist/`.
+4. Every push to `main` runs `npm ci`, `npm run build` (typecheck + Vite, with
+   `prebuild` downloading MediaPipe) and publishes `dist/`.
 
-La configuración de Vite usa `base: './'`, de modo que funciona tanto en
-`usuario.github.io/map-lense/` como en un dominio propio. El enrutado por hash
-no necesita reglas de reescritura. En producción **no se ejecuta `npm run dev`**:
-GitHub Pages solo sirve archivos estáticos, sin watchers ni backend.
+Vite is configured with `base: './'`, so it works both at
+`user.github.io/map-lense/` and on a custom domain. Hash routing needs no rewrite
+rules. In production **`npm run dev` does not run**: GitHub Pages only serves static
+files, without watchers or a backend.
 
-Si publicas en otro repositorio, actualiza el enlace de GitHub en
-`src/config.ts` (`APP.github`).
+If you publish to another repository, update the GitHub link in `src/config.ts`
+(`APP.github`).
 
 ---
 
-## Privacidad y licencias
+## Privacy and licenses
 
-- La geocodificación, las consultas a las APIs y la detección de caras se hacen
-  desde tu navegador. No hay backend ni se suben tus datos.
-- Solo se guardan en `localStorage` los resultados y ajustes, con caducidad.
-- Las imágenes pertenecen a sus autores: la interfaz muestra autoría y licencia de
-  cada foto y enlaza a su ficha original.
-- Datos de fronteras: Natural Earth (dominio público). Regiones y provincias:
-  geoBoundaries. Capitales: GeoNames (CC BY 4.0). Mapa: OpenFreeMap sobre datos
-  de OpenStreetMap; satélite y relieve: Esri. Imágenes: Wikimedia Commons,
-  Wikidata y Openverse.
+- Geocoding, API calls and face detection all happen in your browser. There is no
+  backend and your data is not uploaded.
+- Only results and settings are stored in `localStorage`, with an expiry.
+- Images belong to their authors: the interface shows the credit and license of each
+  photo and links to its original page.
+- Border data: Natural Earth (public domain). Regions and provinces: geoBoundaries.
+  Capitals: GeoNames (CC BY 4.0). Map: OpenFreeMap on OpenStreetMap data;
+  satellite and relief: Esri. Images: Wikimedia Commons, Wikidata and Openverse.
 
-## Atribuciones
+## Attributions
 
-MapLense (código) se distribuye bajo licencia MIT. Ver [LICENSE](LICENSE).
+MapLense (code) is distributed under the MIT license. See [LICENSE](LICENSE).
 
-**Datos y servicios de mapas**
+**Map data and services**
 
-- **OpenFreeMap** — estilos vectoriales y teselas. Datos de **OpenMapTiles** y
-  **OpenStreetMap** (© colaboradores de OpenStreetMap, ODbL 1.0).
+- **OpenFreeMap** — vector styles and tiles. Data from **OpenMapTiles** and
+  **OpenStreetMap** (© OpenStreetMap contributors, ODbL 1.0).
   https://openfreemap.org/ · https://www.openstreetmap.org/copyright
-- **Esri — World Imagery** (satélite) y **World Shaded Relief** (relieve).
-  © Esri, Maxar, Earthstar Geographics y colaboradores.
+- **Esri — World Imagery** (satellite) and **World Shaded Relief** (relief).
+  © Esri, Maxar, Earthstar Geographics and contributors.
   https://www.esri.com/
-- **Natural Earth** — polígonos de países (dominio público).
+- **Natural Earth** — country polygons (public domain).
   https://www.naturalearthdata.com/
-- **geoBoundaries** — límites administrativos ADM1/ADM2 (CC BY 4.0).
+- **geoBoundaries** — ADM1/ADM2 administrative boundaries (CC BY 4.0).
   https://www.geoboundaries.org/
-- **GeoNames** — capitales administrativas (CC BY 4.0).
+- **GeoNames** — administrative capitals (CC BY 4.0).
   https://www.geonames.org/
-- **BigDataCloud** — geocodificación inversa (API gratuita).
+- **BigDataCloud** — reverse geocoding (free API).
   https://www.bigdatacloud.com/
-- **Nominatim / OpenStreetMap** — geocodificación inversa de respaldo (ODbL).
+- **Nominatim / OpenStreetMap** — fallback reverse geocoding (ODbL).
   https://nominatim.org/
-- **Photon** — búsqueda de lugares por texto, dirección y coordenadas sobre
-  datos de OpenStreetMap (ODbL). https://photon.komoot.io/
+- **Photon** — place search by text, address and coordinates over
+  OpenStreetMap data (ODbL). https://photon.komoot.io/
 
-**Imágenes y datos asociados**
+**Images and associated data**
 
-- **Wikimedia Commons** — fotografías bajo sus licencias individuales; la interfaz
-  muestra autoría y licencia de cada imagen.
-- **Wikidata** — datos estructurados (CC0). https://www.wikidata.org/
-- **Openverse** — imágenes Creative Commons; cada imagen conserva su licencia.
+- **Wikimedia Commons** — photos under their individual licenses; the interface
+  shows the credit and license of each image.
+- **Wikidata** — structured data (CC0). https://www.wikidata.org/
+- **Openverse** — Creative Commons images; each image keeps its license.
   https://openverse.org/
-- **iNaturalist** — fauna y flora; cada foto conserva su licencia y autoría.
+- **iNaturalist** — fauna and flora; each photo keeps its license and credit.
   https://www.inaturalist.org/
-- **GBIF** — registros de biodiversidad; cada imagen conserva su licencia.
+- **GBIF** — biodiversity records; each image keeps its license.
   https://www.gbif.org/
 
 **Software**
 
 - **MapLibre GL JS** (BSD 3-Clause), **React** (MIT), **Vite** (MIT),
-  **TypeScript** (Apache 2.0), **topojson-client** y **world-atlas** (ISC).
-- **geojson-antimeridian-cut** (MIT) y **lucide-react** (ISC).
+  **TypeScript** (Apache 2.0), **topojson-client** and **world-atlas** (ISC).
+- **geojson-antimeridian-cut** (MIT) and **lucide-react** (ISC).
 - **MediaPipe Tasks Vision** (Apache 2.0).
-- **Fraunces**, **Inter** y **Atkinson Hyperlegible** (SIL Open Font License).
+- **Fraunces**, **Inter** and **Atkinson Hyperlegible** (SIL Open Font License).
 
-Las marcas y logotipos pertenecen a sus respectivos titulares.
+Trademarks and logos belong to their respective owners.
 
-## Limitaciones
+## Limitations
 
-- La disponibilidad depende de APIs públicas; pueden limitar peticiones (429) o
-  devolver errores puntuales. Los resultados se cachean para reducir llamadas.
-- La detección de caras es aproximada: fotos históricas, grupos o perfiles muy
-  pequeños pueden quedar fuera, y algunos retratos pintados pueden colarse.
-- El tooltip del mapa muestra la ciudad, provincia o país bajo el cursor según el
-  nivel elegido y las etiquetas visibles del mapa; si no hay etiqueta, cae al país.
-- Las fotos aparecen en cuanto llega el primer lote y las caras se añaden
-  progresivamente; con muchas fotos la validación facial tarda más.
-- «Personas notables» muestra gente con foto y nombre en Wikidata; para gente
-  anónima, las categorías, la búsqueda, el geosearch y Openverse aportan variedad.
+- Availability depends on public APIs; they may rate-limit requests (429) or return
+  occasional errors. Results are cached to reduce calls.
+- Face detection is approximate: historical photos, groups or very small profiles may
+  be left out, and some painted portraits may slip through.
+- The map tooltip shows the city, province or country under the cursor according to
+  the chosen level and the visible map labels; if there is no label, it falls back to
+  the country.
+- Photos appear as soon as the first batch arrives and faces are added
+  progressively; with many photos, face validation takes longer.
+- "Notable people" shows people with a photo and name on Wikidata; for anonymous
+  people, categories, search, geosearch and Openverse provide variety.
 
-## Estructura
+## Structure
 
 ```
 src/
-  components/   UI (mapa, panel, galería, lightbox, ajustes…)
-  data/         países por continente y lugares sorpresa
-  hooks/        estado de exploración y pipeline
-  lib/          geo, wikidata, commons, openverse, caras, caché, orden
-scripts/        preparación de assets y generación de datos
+  components/   UI (map, panel, gallery, lightbox, settings…)
+  data/         countries by continent and surprise places
+  hooks/        exploration state and pipeline
+  lib/          geo, wikidata, commons, openverse, faces, cache, sorting
+scripts/        asset preparation and data generation
 docs/
-  screenshots/        capturas reales de uso y resultados
+  screenshots/        real screenshots of use and results
 
 ```
 
-## Licencia
+## License
 
-MIT. Consulta [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
