@@ -3,7 +3,7 @@ export const site = {
   tag: 'beta',
   appUrl: 'https://agarnung.github.io/map-lense/',
   githubUrl: 'https://github.com/agarnung',
-  coffeeUrl: 'https://buymeacoffee.com/agarnung',
+  coffeeUrl: 'https://buymeacoffee.com/agarnung/maplense-visual-atlas-world',
   ui: {
     es: {
       skip: 'Saltar a las diapositivas',

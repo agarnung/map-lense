@@ -7,7 +7,7 @@
 
 **App:** https://agarnung.github.io/map-lense/ · **Landing:** https://agarnung.github.io/map-lense/landing/
 
-<a href="https://buymeacoffee.com/agarnung"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-agarnung-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee" height="28"></a>
+<a href="https://buymeacoffee.com/agarnung/maplense-visual-atlas-world"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-agarnung-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee" height="28"></a>
 
 ![Application view](docs/preview.png)
 
@@ -59,7 +59,7 @@ the screenshots.
 ## Support the project
 
 If you find it useful or curious, you can buy me a coffee:
-**[buymeacoffee.com/agarnung](https://buymeacoffee.com/agarnung)**
+**[Buy Me a Coffee](https://buymeacoffee.com/agarnung/maplense-visual-atlas-world)**
 
 The button is also in the app: top bar, "How it works" and panel footer.
 

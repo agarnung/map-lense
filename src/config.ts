@@ -16,7 +16,7 @@ export const APP = {
   taglineEn: 'A visual atlas to discover faces, places, nature and food from every place.',
   repo: 'map-lense',
   github: 'https://github.com/agarnung/map-lense',
-  coffee: 'https://buymeacoffee.com/agarnung',
+  coffee: 'https://buymeacoffee.com/agarnung/maplense-visual-atlas-world',
   version: '1.1.0',
 };
 
