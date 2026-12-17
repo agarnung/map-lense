@@ -1,5 +1,7 @@
 # MapLense
 
+> 🇬🇧 [Read this README in English](README_EN.md)
+
 > Un atlas visual interactivo: recorre el mapa, haz clic en cualquier lugar y
 > descubre sus rostros, lugares, naturaleza y comida.
 
@@ -21,8 +23,8 @@ consulta. El nombre anterior, **Rostros del Mundo**, sigue vivo como modo de ros
 ## Vídeo demo
 
 <video
-  src="https://github.com/agarnung/world-faces/raw/main/video-edit/maplense-demo.mp4"
-  poster="https://github.com/agarnung/world-faces/raw/main/video-edit/thumbnail.png"
+  src="https://github.com/agarnung/map-lense/raw/main/video-edit/maplense-demo.mp4"
+  poster="https://github.com/agarnung/map-lense/raw/main/video-edit/thumbnail.png"
   controls
   playsinline
   width="100%"
@@ -30,14 +32,30 @@ consulta. El nombre anterior, **Rostros del Mundo**, sigue vivo como modo de ros
 
 [![Vídeo demo](video-edit/thumbnail.png)](video-edit/maplense-demo.mp4)
 
-Vídeo de **~2:11** que presenta MapLense y sus casos de uso: búsqueda de
-lugares, rostros de Cusco, naturaleza, comida de Jaipur, lugares, granularidad,
-mapas base, ficha de foto, móvil y privacidad. Subtítulos en
+Vídeo de **~2:14** que presenta MapLense y sus casos de uso: búsqueda de
+lugares, rostros de Cusco, naturaleza de Ciudad del Cabo, comida de Senegal,
+monumentos de Santorini, comida asiática, granularidad, mapas base, ficha de
+foto, móvil y privacidad. Subtítulos en
 `video-edit/maplense-demo.es.srt`. Ver
 [`video-edit/README.md`](video-edit/README.md) para regenerarlo.
 
 Si el reproductor no aparece en GitHub, abre el vídeo desde la miniatura o
 descárgalo desde [`video-edit/`](video-edit/).
+
+## Landing SPA
+
+La landing reutiliza las capturas reales de la app en diapositivas animadas con
+preguntas y respuestas:
+
+- Código: [`public/landing/index.html`](public/landing/index.html)
+- En local: `http://localhost:5173/landing/index.html`
+- En producción: `https://agarnung.github.io/map-lense/landing/`
+
+Incluye `prefers-reduced-motion`, navegación con teclado, swipe, rueda horizontal,
+pausa, switch ES/EN y enlaces a la app, GitHub y Buy Me a Coffee. Las imágenes
+viven en [`public/landing/img/`](public/landing/img/). El código es reutilizable:
+para otro proyecto solo hay que cambiar [`slides.js`](public/landing/slides.js) y las
+capturas.
 
 ## Capturas reales
 
@@ -60,12 +78,10 @@ descárgalo desde [`video-edit/`](video-edit/).
 Si te resulta útil o curioso, puedes invitarme un café:
 **[buymeacoffee.com/agarnung](https://buymeacoffee.com/agarnung)**
 
-Plan de difusión y mensajes por canal: [docs/DIFUSION.md](docs/DIFUSION.md).
+Plan de difusión y promoción (canales por prioridad, mensajes y reglas):
+[docs/DIFUSION.md](docs/DIFUSION.md).
 
 El botón también está en la app: barra superior, «Cómo funciona» y pie del panel.
-
-Si quieres difundirlo, en [`docs/PROMOCION.md`](docs/PROMOCION.md) están los
-canales, las reglas de cada comunidad y los mensajes listos para copiar.
 
 ---
 
@@ -166,8 +182,8 @@ Las fuentes se pueden desactivar por separado. Además:
   ese número de fotos, así que la búsqueda se acorta.
 - **Mapa base**: oscuro o claro (OpenFreeMap), satélite o relieve (Esri). Las
   fronteras y el resaltado se mantienen en los cuatro modos.
-- **Solo capitales de provincia**: si la ciudad elegida no es capital de provincia,
-  se muestra su provincia y se avisa en la cabecera.
+- **Capitales de provincia**: en modo ciudad se muestran como referencia visual
+  (no son clicables); el clic resuelve la ciudad más cercana por geocodificación inversa.
 - **Panel redimensionable**: arrastra el borde izquierdo del panel; la rejilla de
   fotos usa `auto-fill` y ajusta el número de columnas.
 
@@ -224,8 +240,12 @@ npm run preview    # sirve dist/
 npm run typecheck  # solo TypeScript
 npm run assets     # copia wasm + descarga modelos
 npm run data       # regenera src/data/countries.ts desde Natural Earth
-npm run capitals   # regenera public/data/capitals/<ISO2>.geojson desde GeoNames
+npm run capitals   # regenera public/data/capitals/<ISO2>.geojson desde GeoNames (requiere `unzip`)
+npm run admin      # regenera regions.geojson y provinces.geojson (requiere `mapshaper` vía npx)
 ```
+
+`scripts/capture-landing.py` (capturas de la landing) requiere `requests` y
+`websocket-client`. No se ejecuta en `prebuild`.
 
 ---
 
@@ -239,19 +259,19 @@ El proyecto incluye `.github/workflows/deploy.yml`. Pasos:
    npm run capitals
    ```
 
-   Crea `public/data/capitals/<ISO2>.geojson` (245 archivos, ~8 MB en total).
+   Crea `public/data/capitals/<ISO2>.geojson` (245 archivos, ~8,8 MB en total).
    **Deben commitearse**; no se generan en CI para no depender de GeoNames en
    cada despliegue. No se commitean `node_modules`, `dist`, `public/mediapipe`
    ni los modelos `.tflite/.task`: el `prebuild` los descarga y Vite los copia.
 
-2. Crea un repositorio vacío (por ejemplo `agarnung/world-faces`) y sube:
+2. Crea un repositorio vacío (por ejemplo `agarnung/map-lense`) y sube:
 
    ```bash
    git init
    git add .
    git commit -m "MapLense"
    git branch -M main
-   git remote add origin https://github.com/agarnung/world-faces.git
+   git remote add origin https://github.com/agarnung/map-lense.git
    git push -u origin main
    ```
 
@@ -262,7 +282,7 @@ El proyecto incluye `.github/workflows/deploy.yml`. Pasos:
    con `prebuild` descargando MediaPipe) y publica `dist/`.
 
 La configuración de Vite usa `base: './'`, de modo que funciona tanto en
-`usuario.github.io/world-faces/` como en un dominio propio. El enrutado por hash
+`usuario.github.io/map-lense/` como en un dominio propio. El enrutado por hash
 no necesita reglas de reescritura. En producción **no se ejecuta `npm run dev`**:
 GitHub Pages solo sirve archivos estáticos, sin watchers ni backend.
 

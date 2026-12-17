@@ -152,7 +152,7 @@ export default function App() {
       }),
     );
     exploreRef.current.explore(place.lat, place.lng);
-  }, []);
+  }, [t, lang]);
 
   const locate = useCallback(() => {
     if (!('geolocation' in navigator)) {
@@ -175,7 +175,7 @@ export default function App() {
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
     );
-  }, []);
+  }, [t]);
 
   const handleSearchSelect = useCallback(
     (result: PlaceSearchResult, useResultLevel: boolean) => {

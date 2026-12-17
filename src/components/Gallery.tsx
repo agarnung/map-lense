@@ -1,4 +1,5 @@
 import { Compass, ImageOff, ScanFace } from 'lucide-react';
+import { GRANULARITIES, granularityText } from '../config';
 import type { ExploreStatus } from '../hooks/useExplore';
 import { useI18n } from '../i18n';
 import type { ContentType, Granularity, PhotoItem } from '../types';
@@ -12,6 +13,9 @@ interface GalleryProps {
   status: ExploreStatus;
   granularity: Granularity;
   country?: string;
+  placeTitle?: string;
+  nextScope: { granularity: Granularity; title: string } | null;
+  onExpandScope: (granularity: Granularity) => void;
   onExpandCountry: () => void;
   onSelect: (item: PhotoItem) => void;
 }
@@ -24,23 +28,41 @@ export function Gallery({
   status,
   granularity,
   country,
+  placeTitle,
+  nextScope,
+  onExpandScope,
   onExpandCountry,
   onSelect,
 }: GalleryProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const hasFaces = contentTypes.includes('faces');
   const hasPlaces = contentTypes.includes('places');
 
   if (status === 'locating' || (status === 'running' && items.length === 0)) {
+    const place = placeTitle || t('place.selected');
+    const key =
+      contentTypes.length > 1
+        ? 'loading.mixed'
+        : contentTypes[0] === 'food'
+          ? 'loading.food'
+          : contentTypes[0] === 'nature'
+            ? 'loading.nature'
+            : contentTypes[0] === 'places'
+              ? 'loading.places'
+              : 'loading.faces';
     return (
-      <div className="gallery" aria-busy="true">
-        {Array.from({ length: 8 }, (_, index) => (
-          <div key={index} className="skeleton-card">
-            <span className="skeleton-card__media" />
-            <span className="skeleton-card__line" />
-            <span className="skeleton-card__line skeleton-card__line--short" />
-          </div>
-        ))}
+      <div className="gallery-loading" aria-busy="true">
+        <p className="gallery-loading__question">{t(key, { place })}</p>
+        <p className="gallery-loading__hint">{t('loading.hint')}</p>
+        <div className="gallery">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index} className="skeleton-card">
+              <span className="skeleton-card__media" />
+              <span className="skeleton-card__line" />
+              <span className="skeleton-card__line skeleton-card__line--short" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -84,6 +106,13 @@ export function Gallery({
         Boolean(country) &&
         granularity !== 'country' &&
         granularity !== 'continent';
+      const nextLabel = nextScope
+        ? granularityText(
+            GRANULARITIES.find((item) => item.id === nextScope.granularity) ??
+              GRANULARITIES[0],
+            lang,
+          ).label
+        : '';
       return (
         <div className="empty">
           <ImageOff size={26} />
@@ -97,10 +126,22 @@ export function Gallery({
               ? t('gallery.localEmptyText', { country: country ?? '' })
               : t('gallery.emptyText')}
           </p>
-          {canExpand && (
+          {canExpand && nextScope && (
             <button
               type="button"
               className="btn btn--primary"
+              onClick={() => onExpandScope(nextScope.granularity)}
+            >
+              {t('gallery.expandScope', {
+                level: nextLabel,
+                title: nextScope.title,
+              })}
+            </button>
+          )}
+          {canExpand && nextScope?.granularity !== 'country' && (
+            <button
+              type="button"
+              className="btn"
               onClick={onExpandCountry}
             >
               {t('gallery.expandCountry', { country: country ?? '' })}

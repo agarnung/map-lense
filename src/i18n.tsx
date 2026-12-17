@@ -76,12 +76,9 @@ const es: Dict = {
   'settings.deepScan': 'Validación facial',
   'settings.deepScanHint':
     'Descarta edificios, estatuas, dibujos y caricaturas con FaceLandmarker',
-  'settings.capitalOnly': 'Solo capitales',
   'settings.borders': 'Fronteras entre países',
   'settings.bordersHint':
     'Muestra u oculta las fronteras entre países en cualquier mapa base.',
-  'settings.capitalHint':
-    'Si la ciudad no es capital de provincia, muestra su provincia',
   'settings.note':
     'La detección y validación de caras se ejecutan en tu navegador con MediaPipe. Las fotos no se suben a ningún servidor. Elige «Rostros», «Lugares», «Naturaleza» o «Comida».',
   'sort.aria': 'Ordenar resultados',
@@ -114,6 +111,12 @@ const es: Dict = {
   'results.food': '{n} de comida',
   'results.mixed': '{n} fotos',
   'results.entities': '{n} entidades',
+  'loading.food': '¿Qué comen en {place}?',
+  'loading.nature': '¿Qué paisajes hay en {place}?',
+  'loading.places': '¿Qué lugares hay en {place}?',
+  'loading.faces': '¿Cómo son los habitantes de {place}?',
+  'loading.mixed': '¿Qué hay en {place}?',
+  'loading.hint': 'Buscando fotos, entidades y fuentes…',
   'panel.aria': 'Panel de exploración',
   'panel.credits':
     'Imágenes de Wikimedia Commons, Wikidata, iNaturalist, GBIF y Openverse, con su licencia y autoría. Mapa de OpenFreeMap · Detección local con MediaPipe · ',
@@ -129,7 +132,8 @@ const es: Dict = {
     'Hemos encontrado {total} fotos, pero el detector no ha confirmado caras. Desactiva «Solo con caras» para verlas todas.',
   'gallery.localEmptyTitle': 'Sin resultados locales',
   'gallery.localEmptyText':
-    'No hay fotos verificadas de {country} para este lugar con el contenido elegido. Puedes ampliar la búsqueda al país.',
+    'No hay fotos verificadas de {country} para este lugar con el contenido elegido. Puedes ampliar la búsqueda a un nivel superior o al país.',
+  'gallery.expandScope': 'Ampliar a {level}: {title}',
   'gallery.expandCountry': 'Buscar en {country}',
   'gallery.emptyTitle': 'Sin fotos para este lugar',
   'gallery.emptyText':
@@ -178,7 +182,7 @@ const es: Dict = {
   'about.sources': 'Fuentes, de mayor a menor fiabilidad',
   'about.privacy': 'Privacidad',
   'about.privacyText':
-    'Todo ocurre en el cliente: geocodificación, consultas a APIs públicas, detección de caras y recorte. No hay backend propio ni se suben tus datos a un servidor. Solo se cachean resultados en tu navegador para acelerar búsquedas repetidas.',
+    'Todo ocurre en el cliente: geocodificación, consultas a APIs públicas, detección de caras y recorte. No hay backend propio ni se suben tus datos a un servidor. Solo se cachean resultados en tu navegador para acelerar búsquedas repetidas. Las tipografías se cargan desde Google Fonts.',
   'about.granularity': 'Granularidad',
   'about.granularityText':
     'Continente mezcla varios países; país, región y provincia afinan el lugar. En Rostros, la ciudad solo se usa si es capital de provincia; si no, se muestra su provincia. Usamos solo el lugar exacto que eliges, para no mezclar personas de otras provincias.',
@@ -191,8 +195,6 @@ const es: Dict = {
   'toast.locationError': 'No se pudo obtener tu ubicación',
   'error.generic': 'Error inesperado',
   'scope.countriesSampled': '{n} países muestreados',
-  'scope.notCapital':
-    '«{city}» no es capital de provincia; mostrando {province}.',
 };
 
 const en: Dict = {
@@ -261,12 +263,9 @@ const en: Dict = {
   'settings.deepScan': 'Face validation',
   'settings.deepScanHint':
     'Filters out buildings, statues, drawings and cartoons with FaceLandmarker',
-  'settings.capitalOnly': 'Capitals only',
   'settings.borders': 'Country borders',
   'settings.bordersHint':
     'Show or hide country borders on any base map.',
-  'settings.capitalHint':
-    'If the city is not a province capital, shows its province',
   'settings.note':
     'Face detection and validation run in your browser with MediaPipe. Photos are not uploaded to any server. Choose "Faces", "Places", "Nature" or "Food".',
   'sort.aria': 'Sort results',
@@ -299,6 +298,12 @@ const en: Dict = {
   'results.food': '{n} food',
   'results.mixed': '{n} photos',
   'results.entities': '{n} entities',
+  'loading.food': 'What do they eat in {place}?',
+  'loading.nature': 'What landscapes are there in {place}?',
+  'loading.places': 'What places are there in {place}?',
+  'loading.faces': 'What are the people of {place} like?',
+  'loading.mixed': 'What is there in {place}?',
+  'loading.hint': 'Searching photos, entities and sources…',
   'panel.aria': 'Explorer panel',
   'panel.credits':
     'Images from Wikimedia Commons, Wikidata, iNaturalist, GBIF and Openverse, with their license and credit. Map by OpenFreeMap · On-device detection with MediaPipe · ',
@@ -314,7 +319,8 @@ const en: Dict = {
     'We found {total} photos, but the detector did not confirm any faces. Turn off "Faces only" to see them all.',
   'gallery.localEmptyTitle': 'No local results',
   'gallery.localEmptyText':
-    'There are no verified photos from {country} for this place with the selected content. You can widen the search to the country.',
+    'There are no verified photos from {country} for this place with the selected content. You can widen the search to a higher level or the country.',
+  'gallery.expandScope': 'Expand to {level}: {title}',
   'gallery.expandCountry': 'Search in {country}',
   'gallery.emptyTitle': 'No photos for this place',
   'gallery.emptyText':
@@ -363,7 +369,7 @@ const en: Dict = {
   'about.sources': 'Sources, from most to least reliable',
   'about.privacy': 'Privacy',
   'about.privacyText':
-    'Everything happens on the client: geocoding, public API calls, face detection and cropping. There is no backend of our own and your data is not uploaded to a server. Results are cached in your browser to speed up repeated searches.',
+    'Everything happens on the client: geocoding, public API calls, face detection and cropping. There is no backend of our own and your data is not uploaded to a server. Results are cached in your browser to speed up repeated searches. Fonts are loaded from Google Fonts.',
   'about.granularity': 'Granularity',
   'about.granularityText':
     'Continent mixes several countries; country, region and province narrow the place. The city is only used if it is a province capital; otherwise its province is shown. We only use the exact place you choose, so people from other provinces are not mixed in.',
@@ -376,8 +382,6 @@ const en: Dict = {
   'toast.locationError': 'Could not get your location',
   'error.generic': 'Unexpected error',
   'scope.countriesSampled': '{n} countries sampled',
-  'scope.notCapital':
-    '"{city}" is not a province capital; showing {province}.',
 };
 
 const dictionaries: Record<Lang, Dict> = { es, en };

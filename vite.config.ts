@@ -6,7 +6,21 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 1800,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/maplibre-gl')) return 'maplibre';
+          if (id.includes('node_modules/react')) return 'react';
+          if (
+            id.includes('node_modules/topojson') ||
+            id.includes('world-atlas') ||
+            id.includes('geojson-antimeridian-cut')
+          ) {
+            return 'geo';
+          }
+        },
+      },
+    },
   },
   server: {
     host: true,

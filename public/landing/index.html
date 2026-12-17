@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="MapLense: un atlas visual interactivo. Descubre qué comen, cómo son sus habitantes, qué monumentos ver y cómo son los paisajes de cualquier lugar."
+    />
+    <meta name="theme-color" content="#0e1116" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="MapLense — Un mapa no te dice cómo es un lugar" />
+    <meta
+      property="og:description"
+      content="Rostros, lugares, naturaleza y comida de cada punto del planeta. Resultados reales, autoría y licencia."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="img/03-cusco-mixed.png" />
+    <link rel="preload" as="image" href="img/03-cusco-mixed.png" fetchpriority="high" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>MapLense — Un mapa no te dice cómo es un lugar</title>
+  </head>
+  <body>
+    <a id="skip" class="skip" href="#slides">Saltar a las diapositivas</a>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header id="topbar" class="topbar"></header>
+
+    <main id="slides" class="slides" aria-label="Presentación de MapLense"></main>
+
+    <p id="hint" class="hint" aria-hidden="true">← → navegar · espacio pausar</p>
+
+    <nav class="controls" aria-label="Controles de la presentación">
+      <button id="prev" class="controls__arrow" type="button" aria-label="Diapositiva anterior">←</button>
+      <div id="dots" class="dots" role="tablist" aria-label="Ir a una diapositiva"></div>
+      <span id="counter" class="controls__counter" aria-hidden="true">01 / 10</span>
+      <button id="next" class="controls__arrow" type="button" aria-label="Diapositiva siguiente">→</button>
+      <button id="toggle" type="button" aria-label="Pausar">
+        <span aria-hidden="true">❚❚</span> Pausar
+      </button>
+    </nav>
+
+    <div id="progress" class="progress" aria-hidden="true"><span></span></div>
+
+    <noscript>
+      <p style="padding: 8rem 2rem; color: #fff">
+        Activa JavaScript para ver la presentación animada. También puedes abrir
+        <a href="https://agarnung.github.io/map-lense/">MapLense</a>.
+      </p>
+    </noscript>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

@@ -85,6 +85,12 @@ function countryResult(
   countryCaps: CapitalFeature[],
   place: PlaceContext,
 ): CapitalFeature[] {
+  const capitals = countryCaps.filter(
+    (entry) => entry.properties.level === 0,
+  );
+  if (capitals.length > 0) {
+    return withSelected(capitals, place.city ?? '');
+  }
   const tier = deepestTier(countryCaps, COUNTRY_MAX);
   return withSelected(
     countryCaps.filter((entry) => entry.properties.tier === tier),
@@ -192,26 +198,4 @@ export function filterCapitals(
   return countryResult(countryCaps, place);
 }
 
-export function nearestCapital(
-  lat: number,
-  lng: number,
-  features: CapitalFeature[],
-): CapitalFeature | null {
-  let best: CapitalFeature | null = null;
-  let bestDistance = Infinity;
-  const latRad = (lat * Math.PI) / 180;
-  for (const feature of features) {
-    const [flng, flat] = feature.geometry.coordinates;
-    const dLat = ((flat - lat) * Math.PI) / 180;
-    const dLng = ((flng - lng) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(latRad) * Math.cos((flat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-    const distance = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = feature;
-    }
-  }
-  return best;
-}
+

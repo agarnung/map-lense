@@ -1,6 +1,5 @@
 import {
   CircleHelp,
-  Coffee,
   Github,
   Globe2,
   Languages,
@@ -119,7 +118,7 @@ export function TopBar({
           aria-label={t('topbar.coffeeTitle')}
           title={t('topbar.coffeeTitle')}
         >
-          <Coffee size={15} />
+          <span aria-hidden="true">☕</span>
           <span>{t('topbar.coffee')}</span>
         </a>
         <button

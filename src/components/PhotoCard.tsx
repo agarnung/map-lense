@@ -34,6 +34,8 @@ export function PhotoCard({ item, onSelect }: PhotoCardProps) {
         <img
           src={src}
           alt={title}
+          width={item.width}
+          height={item.height}
           loading="lazy"
           onError={() => {
             if (src !== item.thumbUrl) setSrc(item.thumbUrl);

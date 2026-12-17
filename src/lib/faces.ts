@@ -1,8 +1,4 @@
-import {
-  FaceDetector,
-  FaceLandmarker,
-  FilesetResolver,
-} from '@mediapipe/tasks-vision';
+import type { FaceDetector, FaceLandmarker } from '@mediapipe/tasks-vision';
 import type { FaceBox, FaceInfo } from '../types';
 import { abortError } from './http';
 
@@ -11,7 +7,10 @@ const assetBase = new URL(import.meta.env.BASE_URL, window.location.href);
 let enginePromise: Promise<FaceEngine> | null = null;
 
 export function getFaceEngine(): Promise<FaceEngine> {
-  enginePromise ??= FaceEngine.create();
+  enginePromise ??= FaceEngine.create().catch((err) => {
+    enginePromise = null;
+    throw err;
+  });
   return enginePromise;
 }
 
@@ -42,7 +41,8 @@ export class FaceEngine {
   ) {}
 
   static async create(): Promise<FaceEngine> {
-    const vision = await FilesetResolver.forVisionTasks(
+    const mediapipe = await import('@mediapipe/tasks-vision');
+    const vision = await mediapipe.FilesetResolver.forVisionTasks(
       new URL('mediapipe/wasm', assetBase).href,
     );
 
@@ -50,7 +50,7 @@ export class FaceEngine {
       const modelAssetPath = new URL(`models/${model}`, assetBase).href;
       for (const delegate of ['CPU'] as const) {
         try {
-          return await FaceDetector.createFromOptions(vision, {
+          return await mediapipe.FaceDetector.createFromOptions(vision, {
             baseOptions: { modelAssetPath, delegate },
             runningMode: 'IMAGE',
             minDetectionConfidence: 0.35,
@@ -70,7 +70,7 @@ export class FaceEngine {
       ).href;
       for (const delegate of ['CPU'] as const) {
         try {
-          return await FaceLandmarker.createFromOptions(vision, {
+          return await mediapipe.FaceLandmarker.createFromOptions(vision, {
             baseOptions: { modelAssetPath, delegate },
             runningMode: 'IMAGE',
             numFaces: 1,

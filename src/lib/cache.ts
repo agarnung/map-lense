@@ -28,6 +28,8 @@ export function cacheSet<T>(key: string, value: T): void {
   }
 }
 
+const inflight = new Map<string, Promise<unknown>>();
+
 export async function cached<T>(
   key: string,
   ttlMs: number,
@@ -35,7 +37,19 @@ export async function cached<T>(
 ): Promise<T> {
   const hit = cacheGet<T>(key, ttlMs);
   if (hit !== undefined) return hit;
-  const value = await fn();
-  cacheSet(key, value);
-  return value;
+  const pending = inflight.get(key) as Promise<T> | undefined;
+  if (pending) return pending;
+  const promise = fn().then(
+    (value) => {
+      cacheSet(key, value);
+      inflight.delete(key);
+      return value;
+    },
+    (err) => {
+      inflight.delete(key);
+      throw err;
+    },
+  );
+  inflight.set(key, promise);
+  return promise;
 }

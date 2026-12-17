@@ -23,6 +23,10 @@ export function isAbort(err: unknown): boolean {
   );
 }
 
+const MAX_RETRIES = 2;
+const RETRY_BASE_MS = 350;
+const RETRY_MAX_MS = 5000;
+
 export async function fetchJson<T>(
   url: string,
   options: FetchJsonOptions = {},
@@ -39,9 +43,21 @@ export async function fetchJson<T>(
     else signal.addEventListener('abort', onAbort, { once: true });
   }
   try {
-    const response = await fetch(url, { ...rest, signal: controller.signal });
-    if (!response.ok) throw new HttpError(response.status, url);
-    return (await response.json()) as T;
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await fetch(url, { ...rest, signal: controller.signal });
+      if (response.ok) return (await response.json()) as T;
+      const retryable = response.status === 429 || response.status >= 500;
+      if (retryable && attempt < MAX_RETRIES) {
+        const retryAfter = Number(response.headers.get('retry-after'));
+        const delay =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(retryAfter * 1000, RETRY_MAX_MS)
+            : Math.min(RETRY_BASE_MS * 2 ** attempt, RETRY_MAX_MS);
+        await sleep(delay, controller.signal);
+        continue;
+      }
+      throw new HttpError(response.status, url);
+    }
   } finally {
     window.clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);

@@ -16,8 +16,8 @@ export const APP = {
   taglineEn: 'A visual atlas to discover faces, places, nature and food from every place.',
   legacyName: 'Rostros del Mundo',
   legacyNameEn: 'Faces of the World',
-  repo: 'world-faces',
-  github: 'https://github.com/agarnung/world-faces',
+  repo: 'map-lense',
+  github: 'https://github.com/agarnung/map-lense',
   coffee: 'https://buymeacoffee.com/agarnung',
   version: '1.1.0',
 };
@@ -290,7 +290,6 @@ export const DEFAULT_SETTINGS: Settings = {
   contentTypes: ['faces'],
   faceOnly: true,
   deepScan: true,
-  capitalOnly: true,
   showBorders: true,
   mapMode: 'dark',
   sources: {

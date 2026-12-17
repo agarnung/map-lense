@@ -79,6 +79,8 @@ function granularityFor(kind: string): Granularity | undefined {
     case 'borough':
     case 'suburb':
     case 'locality':
+    case 'island':
+    case 'archipelago':
     case 'house':
     case 'street':
     case 'building':
@@ -174,6 +176,8 @@ function contextFor(
     'village',
     'municipality',
     'locality',
+    'island',
+    'archipelago',
   ].includes(kind);
   return {
     lat,
@@ -231,11 +235,12 @@ export async function searchPlaces(
     ];
   }
 
-  const key = `search:v3:${trimmed.toLowerCase()}`;
+  const key = `search:v4:${trimmed.toLowerCase()}`;
   return cached(key, SEARCH_TTL, async () => {
     const url = withQuery('https://photon.komoot.io/api/', {
       q: trimmed,
       limit: SEARCH_LIMIT,
+      lang: 'en',
     });
     const data = await fetchJson<PhotonResponse>(url, { signal, timeout: 12000 });
     const seen = new Set<string>();

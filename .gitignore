@@ -8,3 +8,21 @@ public/models/*.tflite
 public/models/*.task
 video-edit/build
 video-edit/audio
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Logs y temporales
+*.log
+npm-debug.log*
+coverage/
+
+# Editor/OS
+.vscode/
+.idea/
+Thumbs.db
+
+__pycache__/
+*.pyc

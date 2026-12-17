@@ -23,11 +23,6 @@ function decodeEntities(text: string): string {
   });
 }
 
-export function truncate(text: string, max: number): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).trimEnd()}…`;
-}
-
 export function cleanFileName(title: string): string {
   return title
     .replace(/^File:/i, '')
@@ -41,8 +36,4 @@ export function formatCoord(lat: number, lng: number): string {
   const ns = lat >= 0 ? 'N' : 'S';
   const ew = lng >= 0 ? 'E' : 'W';
   return `${Math.abs(lat).toFixed(2)}° ${ns}, ${Math.abs(lng).toFixed(2)}° ${ew}`;
-}
-
-export function formatCount(n: number): string {
-  return new Intl.NumberFormat('es-ES').format(n);
 }

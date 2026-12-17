@@ -151,7 +151,6 @@ export interface Settings {
   contentTypes: ContentType[];
   faceOnly: boolean;
   deepScan: boolean;
-  capitalOnly: boolean;
   showBorders: boolean;
   mapMode: MapMode;
   sources: Record<SourceId, boolean>;

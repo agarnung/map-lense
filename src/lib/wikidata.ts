@@ -1,5 +1,5 @@
 import { cached } from './cache';
-import { fetchJson, withQuery } from './http';
+import { fetchJson, isAbort, withQuery } from './http';
 
 const SPARQL_ENDPOINT = 'https://query.wikidata.org/sparql';
 const WD_API = 'https://www.wikidata.org/w/api.php';
@@ -31,7 +31,7 @@ export async function sparql<T extends SparqlBinding>(
   const url = withQuery(SPARQL_ENDPOINT, { query, format: 'json' });
   const data = await fetchJson<SparqlResponse>(url, {
     signal,
-    timeout: 12000,
+    timeout: 30000,
     headers: { Accept: 'application/sparql-results+json' },
   });
   return (data.results?.bindings ?? []) as T[];
@@ -247,7 +247,8 @@ export async function resolvePlaceQid(
       let results: WdSearchResult[] = [];
       try {
         results = await searchEntities(attempt, signal);
-      } catch {
+      } catch (err) {
+        if (isAbort(err)) throw err;
         continue;
       }
       const scored = results
@@ -290,6 +291,39 @@ export async function resolvePlaceQid(
   });
 }
 
+export async function fetchDishesByCountry(
+  countryQid: string | undefined,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  if (!countryQid) return [];
+  const key = `wd:dishes:v2:${countryQid}`;
+  try {
+    return await cached(key, CACHE_TTL, async () => {
+      const query = `SELECT DISTINCT ?dish ?dishLabel WHERE {
+      ?dish wdt:P495 wd:${countryQid}.
+      ?dish wdt:P31/wdt:P279* wd:Q746549.
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr,es". }
+    } LIMIT 20`;
+      const rows = await sparql<{ dishLabel?: { value: string } }>(
+        query,
+        signal,
+      );
+      const labels = rows
+        .map((row) => row.dishLabel?.value?.trim() ?? '')
+        .filter(
+          (label) =>
+            label.length > 2 &&
+            !/^Q\d+$/.test(label) &&
+            !/^[a-z]{2,3}$/i.test(label),
+        );
+      return [...new Set(labels)];
+    });
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    return [];
+  }
+}
+
 export async function isCapitalOf(
   qid: string | undefined,
   parents: (string | undefined)[],
@@ -298,19 +332,20 @@ export async function isCapitalOf(
   const targets = [...new Set(parents.filter((p): p is string => !!p))];
   if (!qid || targets.length === 0) return false;
   const key = `wd:capital:v4:${qid}:${[...targets].sort().join(',')}`;
-  return cached(key, CACHE_TTL, async () => {
-    const query = `SELECT ?parent WHERE { wd:${qid} wdt:P1376 ?parent. }`;
-    try {
+  try {
+    return await cached(key, CACHE_TTL, async () => {
+      const query = `SELECT ?parent WHERE { wd:${qid} wdt:P1376 ?parent. }`;
       const rows = await sparql<{ parent?: { value: string } }>(query, signal);
       const set = new Set(targets);
       return rows.some((row) => {
         const parent = row.parent?.value.split('/').pop();
         return !!parent && set.has(parent);
       });
-    } catch {
-      return false;
-    }
-  });
+    });
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    return false;
+  }
 }
 
 export async function fetchDemonyms(
@@ -320,10 +355,10 @@ export async function fetchDemonyms(
   const unique = [...new Set(qids.filter((qid): qid is string => !!qid))];
   if (unique.length === 0) return {};
   const key = `wd:demonyms:${[...unique].sort().join(',')}`;
-  return cached(key, CACHE_TTL, async () => {
-    const values = unique.map((qid) => `wd:${qid}`).join(' ');
-    const query = `SELECT ?place ?demonym WHERE { VALUES ?place { ${values} } ?place wdt:P1549 ?demonym. FILTER(LANG(?demonym)="en") }`;
-    try {
+  try {
+    return await cached(key, CACHE_TTL, async () => {
+      const values = unique.map((qid) => `wd:${qid}`).join(' ');
+      const query = `SELECT ?place ?demonym WHERE { VALUES ?place { ${values} } ?place wdt:P1549 ?demonym. FILTER(LANG(?demonym)="en") }`;
       const rows = await sparql<{
         place?: { value: string };
         demonym?: { value: string };
@@ -335,10 +370,11 @@ export async function fetchDemonyms(
         if (qid && demonym) out[qid] = demonym;
       }
       return out;
-    } catch {
-      return {};
-    }
-  });
+    });
+  } catch (err) {
+    if (isAbort(err)) throw err;
+    return {};
+  }
 }
 
 export async function fetchPeopleBornIn(

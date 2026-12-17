@@ -33,8 +33,8 @@ import { fetchGBIFOccurrences } from './gbif';
 import { searchOpenverse } from './openverse';
 import {
   fetchDemonyms,
+  fetchDishesByCountry,
   fetchPeopleBornIn,
-  isCapitalOf,
   resolvePlaceQid,
 } from './wikidata';
 
@@ -79,7 +79,7 @@ interface RawCandidate {
   scopeGranularity?: Granularity;
   contentType: ContentType;
   demonym?: string;
-  tags?: string;
+  dishTags?: string;
   personName?: string;
   thumbUrl?: string;
   fullUrl?: string;
@@ -110,25 +110,19 @@ export async function runPipeline({
   const contentTypes: ContentType[] =
     settings.contentTypes.length > 0 ? settings.contentTypes : ['faces'];
   let scope = buildScope(ctx, granularity);
-  if (
-    contentTypes.includes('faces') &&
-    granularity === 'city' &&
-    settings.capitalOnly &&
-    ctx.provider !== 'photon'
-  ) {
-    const capital = await isCapitalOf(
-      ctx.cityQid,
-      [ctx.provinceQid, ctx.regionQid],
-      signal,
-    );
-    if (!capital) {
-      scope = buildScope(ctx, 'province');
-      scope.note = t('scope.notCapital', {
-        city: ctx.city ?? ctx.locality ?? t('place.selected'),
-        province: scope.title,
-      });
+  let dishes: string[] = [];
+  if (contentTypes.includes('food')) {
+    if (!ctx.countryQid && ctx.country) {
+      ctx.countryQid = await resolvePlaceQid(
+        ctx.country,
+        'country',
+        undefined,
+        signal,
+      );
     }
+    dishes = (await fetchDishesByCountry(ctx.countryQid, signal)).slice(0, 8);
   }
+
   events.onScope(scope);
   events.onStage('place', 'done', scope.title);
   mark('scope');
@@ -172,7 +166,7 @@ export async function runPipeline({
   if (quick && quick.kind !== 'continent' && settings.sources['commons-category']) {
     events.onStage('sources', 'active', t('stage.quick'));
     for (const contentType of contentTypes) {
-      const names = quickCategoryNames(contentType, quick);
+      const names = quickCategoryNames(contentType, quick, dishes);
       if (names.length === 0) continue;
       for (const name of names) {
         if (signal?.aborted) throw abortError();
@@ -206,7 +200,7 @@ export async function runPipeline({
   const raw = (
     await Promise.all(
       contentTypes.map((contentType) =>
-        collectCandidates(scope, ctx, settings, demonyms, contentType, signal),
+        collectCandidates(scope, ctx, settings, demonyms, contentType, dishes, signal),
       ),
     )
   ).flat();
@@ -361,6 +355,7 @@ async function collectCandidates(
   settings: Settings,
   demonyms: Record<string, string>,
   contentType: ContentType,
+  dishes: string[],
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   if (!['faces', 'places', 'nature', 'food'].includes(contentType)) return [];
@@ -383,7 +378,9 @@ async function collectCandidates(
       }
     }
     if (settings.sources['commons-category']) {
-      tasks.push(commonsCategoryCandidates(entry, contentType, signal));
+      tasks.push(
+        commonsCategoryCandidates(entry, contentType, dishes, signal),
+      );
     }
     if (
       settings.sources.wikipedia &&
@@ -393,7 +390,7 @@ async function collectCandidates(
     }
     if (settings.sources['commons-search']) {
       tasks.push(
-        commonsSearchCandidates(entry, demonyms, contentType, signal),
+        commonsSearchCandidates(entry, demonyms, contentType, dishes, signal),
       );
     }
     if (
@@ -402,10 +399,12 @@ async function collectCandidates(
       (primary || sampledContinent) &&
       scope.granularity !== 'continent'
     ) {
-      tasks.push(commonsGeoCandidates(scope, contentType, signal));
+      tasks.push(commonsGeoCandidates(scope, contentType, dishes, signal));
     }
     if (settings.sources.openverse) {
-      tasks.push(openverseCandidates(entry, demonyms, contentType, signal));
+      tasks.push(
+        openverseCandidates(entry, demonyms, contentType, dishes, signal),
+      );
     }
     const results = await Promise.all(tasks);
     return results.flat();
@@ -558,6 +557,7 @@ async function wikipediaCandidates(
 async function commonsCategoryCandidates(
   entry: ScopeEntry,
   contentType: ContentType,
+  dishes: string[],
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   const names =
@@ -566,7 +566,7 @@ async function commonsCategoryCandidates(
       : contentType === 'nature'
         ? natureCategoryNames(entry)
         : contentType === 'food'
-          ? foodCategoryNames(entry)
+          ? foodCategoryNames(entry, dishes)
           : categoryNames(entry);
   const results = await mapLimit(names, 2, async (category) => {
     try {
@@ -579,7 +579,14 @@ async function commonsCategoryCandidates(
   return results
     .flat()
     .map((title) =>
-      commonsCandidate(title, entry, 'commons-category', contentType),
+      commonsCandidate(
+        title,
+        entry,
+        'commons-category',
+        contentType,
+        undefined,
+        contentType === 'food' ? dishes.join(' ') : undefined,
+      ),
     );
 }
 
@@ -587,6 +594,7 @@ async function commonsSearchCandidates(
   entry: ScopeEntry,
   demonyms: Record<string, string>,
   contentType: ContentType,
+  dishes: string[],
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   const demonym =
@@ -599,7 +607,7 @@ async function commonsSearchCandidates(
       : contentType === 'nature'
         ? natureQueries(entry)
         : contentType === 'food'
-          ? foodQueries(entry)
+          ? foodQueries(entry, dishes)
           : personQueries(entry);
   if (contentType === 'faces' && demonym) {
     queries.push(`${demonym} people`, `${demonym} portrait`, `${demonym} faces`);
@@ -615,7 +623,14 @@ async function commonsSearchCandidates(
   return results
     .flat()
     .map((title) =>
-      commonsCandidate(title, entry, 'commons-search', contentType, demonym),
+      commonsCandidate(
+        title,
+        entry,
+        'commons-search',
+        contentType,
+        demonym,
+        contentType === 'food' ? dishes.join(' ') : undefined,
+      ),
     );
 }
 
@@ -662,6 +677,7 @@ function placeQueries(entry: ScopeEntry): string[] {
 async function commonsGeoCandidates(
   scope: Scope,
   contentType: ContentType,
+  dishes: string[],
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   const radius = geoRadius(scope.granularity);
@@ -682,6 +698,7 @@ async function commonsGeoCandidates(
       scopeLng: scope.lng,
       scopeGranularity: scope.granularity,
       contentType,
+      dishTags: contentType === 'food' ? dishes.join(' ') : undefined,
     }));
   } catch (err) {
     if (isAbort(err)) throw err;
@@ -694,6 +711,7 @@ async function openverseCandidates(
   entry: ScopeEntry,
   demonyms: Record<string, string>,
   contentType: ContentType,
+  dishes: string[],
   signal?: AbortSignal,
 ): Promise<RawCandidate[]> {
   const demonym =
@@ -724,6 +742,10 @@ async function openverseCandidates(
               `${entry.label} dish`,
               `${entry.label} street food`,
               `${entry.label} restaurant`,
+              ...dishes.flatMap((dish) => [
+                `${dish} ${entry.label}`,
+                `${dish} food`,
+              ]),
             ]
           : [`people ${entry.label}`, `${entry.label} people`];
   if (contentType === 'faces' && demonym) {
@@ -750,7 +772,7 @@ async function openverseCandidates(
     scopeGranularity: entry.granularity,
     contentType,
     demonym,
-    tags: image.tags,
+    dishTags: contentType === 'food' ? dishes.join(' ') : undefined,
     thumbUrl: image.thumbUrl,
     fullUrl: image.fullUrl,
     pageUrl: image.pageUrl,
@@ -855,7 +877,7 @@ function natureCategoryNames(entry: ScopeEntry): string[] {
   return [...new Set(names)];
 }
 
-function foodCategoryNames(entry: ScopeEntry): string[] {
+function foodCategoryNames(entry: ScopeEntry, dishes: string[]): string[] {
   const label = entry.label;
   const base = label.split(',')[0].split('[')[0].trim();
   const names = [
@@ -879,6 +901,10 @@ function foodCategoryNames(entry: ScopeEntry): string[] {
     `Desserts of ${base}`,
     `Drinks of ${label}`,
     `Drinks of ${base}`,
+    ...dishes.flatMap((dish) => [
+      `${dish} of ${label}`,
+      `${dish} of ${base}`,
+    ]),
   ];
   return [...new Set(names)];
 }
@@ -899,8 +925,9 @@ function natureQueries(entry: ScopeEntry): string[] {
   ];
 }
 
-function foodQueries(entry: ScopeEntry): string[] {
+function foodQueries(entry: ScopeEntry, dishes: string[]): string[] {
   const label = entry.label;
+  const base = label.split(',')[0].split('[')[0].trim();
   return [
     `${label} food`,
     `${label} cuisine`,
@@ -912,6 +939,11 @@ function foodQueries(entry: ScopeEntry): string[] {
     `${label} cheese`,
     `${label} dessert`,
     `${label} traditional food`,
+    ...dishes.flatMap((dish) => [
+      `${dish} ${label}`,
+      `${dish} ${base}`,
+      `${dish} food`,
+    ]),
   ];
 }
 
@@ -921,6 +953,7 @@ function commonsCandidate(
   source: SourceId,
   contentType: ContentType,
   demonym?: string,
+  dishTags?: string,
 ): RawCandidate {
   return {
     kind: 'commons',
@@ -935,17 +968,19 @@ function commonsCandidate(
     scopeGranularity: entry.granularity,
     contentType,
     demonym,
+    dishTags,
   };
 }
 
 function quickCategoryNames(
   contentType: ContentType,
   entry: ScopeEntry,
+  dishes: string[],
 ): string[] {
   if (contentType === 'faces') return categoryNames(entry);
   if (contentType === 'places') return placeCategoryNames(entry);
   if (contentType === 'nature') return natureCategoryNames(entry);
-  if (contentType === 'food') return foodCategoryNames(entry);
+  if (contentType === 'food') return foodCategoryNames(entry, dishes);
   return [];
 }
 
@@ -1334,6 +1369,23 @@ const FOOD_BAD_PATTERNS: RegExp[] = [
   /\bsculptures?\b/,
   /\bbusts?\b/,
   /\breliefs?\b/,
+  /\bsellers?\b/,
+  /\bvendors?\b/,
+  /\bdivination\b/,
+  /\bcattle\b/,
+  /\blivestock\b/,
+  /\bzebu\b/,
+  /\bshells?\b/,
+  /\bclams?\b/,
+  /\bmolluscs?\b/,
+  /\bveneridae\b/,
+  /\bstorage\b/,
+  /\bedible\b/,
+  /\bspecies\b/,
+  /\bbivalves?\b/,
+  /\bgastropods?\b/,
+  /\butensils?\b/,
+  /\bcookware\b/,
 ];
 
 const PLACE_BAD_PATTERNS: RegExp[] = [
@@ -1367,6 +1419,49 @@ const NATURE_PATTERNS: RegExp[] = [
   /\bbutterfl(?:y|ies)\b/,
   /\bobservations?\b/,
   /\bspecimens?\b/,
+  /\bpenguins?\b/,
+  /\bamphipods?\b/,
+  /\bisopods?\b/,
+  /\bcrustaceans?\b/,
+  /\bmolluscs?\b/,
+  /\bnudibranchs?\b/,
+  /\bsea slugs?\b/,
+  /\bcorals?\b/,
+  /\bseals?\b/,
+  /\bwhales?\b/,
+  /\bdolphins?\b/,
+  /\bsharks?\b/,
+  /\bzebras?\b/,
+  /\bgiraffes?\b/,
+  /\belephants?\b/,
+  /\blions?\b/,
+  /\bleopards?\b/,
+  /\brhinos?\b/,
+  /\bantelopes?\b/,
+  /\bbaboons?\b/,
+  /\bmonkeys?\b/,
+  /\blizards?\b/,
+  /\bsnakes?\b/,
+  /\bfrogs?\b/,
+  /\btortoises?\b/,
+  /\bturtles?\b/,
+  /\bbees?\b/,
+  /\bbeetles?\b/,
+  /\bspiders?\b/,
+  /\bmushrooms?\b/,
+  /\bfungi?\b/,
+  /\blichen\b/,
+  /\bmosses?\b/,
+  /\bferns?\b/,
+  /\bgrasses?\b/,
+  /\bpalms?\b/,
+  /\bcacti?\b/,
+  /\bshrubs?\b/,
+  /\bproteas?\b/,
+  /\bfynbos\b/,
+  /\baloes?\b/,
+  /\bkelp\b/,
+  /\bseaweeds?\b/,
 ];
 
 const FOOD_PATTERNS: RegExp[] = [
@@ -1374,6 +1469,26 @@ const FOOD_PATTERNS: RegExp[] = [
   /\bcuisine\b/,
   /\bdishes?\b/,
   /\bmeal\b/,
+  /\bpreparations?\b/,
+  /\bculinary\b/,
+  /\bspecialt(?:y|ies)\b/,
+  /\bjuices?\b/,
+  /\bjus\b/,
+  /\bseasonings?\b/,
+  /\bassaisonnement\b/,
+  /\bporridge\b/,
+  /\bbouillie\b/,
+  /\bavocados?\b/,
+  /\bavocat\b/,
+  /\bshrimps?\b/,
+  /\bcrevettes?\b/,
+  /\bnourriture\b/,
+  /\bplat\b/,
+  /\brepas\b/,
+  /\brecettes?\b/,
+  /\bcuisson\b/,
+  /\bmarmite\b/,
+  /\bingr[ée]dients?\b/,
   /\bfood market\b/,
   /\bfarmers? market\b/,
   /\bmarket (?:food|produce|stall)\b/,
@@ -1399,6 +1514,15 @@ const FOOD_PATTERNS: RegExp[] = [
 
 function matchesAny(patterns: RegExp[], text: string): boolean {
   return patterns.some((pattern) => pattern.test(text));
+}
+
+function matchesFood(text: string, candidate: RawCandidate): boolean {
+  if (matchesAny(FOOD_PATTERNS, text)) return true;
+  const terms = (candidate.dishTags ?? '').toLowerCase();
+  return terms
+    .split(/\s+/)
+    .filter((term) => term.length >= 4)
+    .some((term) => text.includes(term));
 }
 
 function textMatchesPlace(text: string, candidate: RawCandidate): boolean {
@@ -1461,7 +1585,7 @@ function coordinatesMatch(
 }
 
 function isRelevantText(text: string, candidate: RawCandidate): boolean {
-  const haystack = `${text} ${candidate.tags ?? ''}`.toLowerCase();
+  const haystack = text.toLowerCase();
   if (candidate.source === 'inaturalist' || candidate.source === 'gbif') {
     return true;
   }
@@ -1495,7 +1619,7 @@ function isRelevantText(text: string, candidate: RawCandidate): boolean {
       candidate.source === 'openverse'
     ) {
       return (
-        matchesAny(FOOD_PATTERNS, haystack) &&
+        matchesFood(haystack, candidate) &&
         textMatchesPlace(text, candidate)
       );
     }
@@ -1540,12 +1664,17 @@ function isRelevantImage(
     candidate.source === 'openverse';
   if (strictCoords && near === false) return false;
   if (candidate.contentType === 'nature') {
+    const natureText =
+      `${image.title} ${image.description ?? ''} ${image.objectName ?? ''}`.toLowerCase();
     if (
       matchesAny(NON_PHOTO_PATTERNS, haystack) ||
       matchesAny(NATURE_BAD_PATTERNS, haystack)
     ) {
       return false;
     }
+    if (candidate.source === 'commons-category') {
+      return matchesAny(NATURE_PATTERNS, natureText);
+    }
     if (
       candidate.source === 'commons-search' ||
       candidate.source === 'openverse' ||
@@ -1553,19 +1682,24 @@ function isRelevantImage(
       candidate.source === 'commons-geo'
     ) {
       return (
-        matchesAny(NATURE_PATTERNS, haystack) &&
-        (textMatchesPlace(haystack, candidate) || near === true)
+        matchesAny(NATURE_PATTERNS, natureText) &&
+        (textMatchesPlace(natureText, candidate) || near === true)
       );
     }
     return true;
   }
   if (candidate.contentType === 'food') {
+    const foodText =
+      `${image.title} ${image.description ?? ''} ${image.objectName ?? ''}`.toLowerCase();
     if (
       matchesAny(NON_PHOTO_PATTERNS, haystack) ||
       matchesAny(FOOD_BAD_PATTERNS, haystack)
     ) {
       return false;
     }
+    if (candidate.source === 'commons-category') {
+      return matchesFood(foodText, candidate);
+    }
     if (
       candidate.source === 'commons-search' ||
       candidate.source === 'openverse' ||
@@ -1573,11 +1707,11 @@ function isRelevantImage(
       candidate.source === 'commons-geo'
     ) {
       return (
-        matchesAny(FOOD_PATTERNS, haystack) &&
-        (textMatchesPlace(haystack, candidate) || near === true)
+        matchesFood(foodText, candidate) &&
+        (textMatchesPlace(foodText, candidate) || near === true)
       );
     }
-    return true;
+    return matchesFood(foodText, candidate);
   }
   if (candidate.contentType === 'places') {
     if (

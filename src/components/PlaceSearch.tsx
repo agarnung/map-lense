@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Loader2, MapPin, Search, X } from 'lucide-react';
 import { GRANULARITIES, granularityText } from '../config';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../i18n';
 import { isAbort } from '../lib/http';
 import {
@@ -69,6 +70,8 @@ export function PlaceSearch({
   const [active, setActive] = useState(0);
   const [useResultLevel, setUseResultLevel] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, contentRef);
 
   const currentLevel = useMemo(() => {
     const item = GRANULARITIES.find((entry) => entry.id === granularity);
@@ -154,14 +157,14 @@ export function PlaceSearch({
         type="button"
         className="modal__backdrop"
         onClick={onClose}
-        aria-label={t('about.close')}
+        aria-label={t('lightbox.close')}
       />
-      <div className="modal__content modal__content--search">
+      <div className="modal__content modal__content--search" ref={contentRef}>
         <button
           type="button"
           className="modal__close icon-button"
           onClick={onClose}
-          aria-label={t('about.close')}
+          aria-label={t('lightbox.close')}
         >
           <X size={18} />
         </button>

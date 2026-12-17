@@ -1,5 +1,6 @@
 import { PanelRightClose } from 'lucide-react';
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -68,6 +69,14 @@ export function Panel({
       explore.status === 'done' ||
       explore.status === 'error');
 
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = panelRef.current;
+    if (!element) return;
+    if (open) element.removeAttribute('inert');
+    else element.setAttribute('inert', '');
+  }, [open]);
+
   const [width, setWidth] = useState(loadWidth);
   const widthRef = useRef(width);
   widthRef.current = width;
@@ -99,6 +108,7 @@ export function Panel({
 
   return (
     <aside
+      ref={panelRef}
       className={`panel ${hasPlace ? 'panel--active' : ''} ${
         open ? '' : 'panel--hidden'
       }`}
@@ -157,7 +167,6 @@ export function Panel({
           onDeepScan={explore.setDeepScan}
           onMaxResults={explore.setMaxResults}
           onMapMode={explore.setMapMode}
-          onCapitalOnly={explore.setCapitalOnly}
           onBorders={explore.setShowBorders}
           open={settingsOpen || !hasPlace}
           scrollOnOpen={settingsOpen}
@@ -204,6 +213,14 @@ export function Panel({
               status={explore.status}
               granularity={explore.settings.granularity}
               country={explore.place?.country ?? explore.scope?.entries[0]?.country}
+              placeTitle={
+                explore.scope?.title ??
+                explore.place?.city ??
+                explore.place?.country ??
+                undefined
+              }
+              nextScope={explore.nextScope}
+              onExpandScope={explore.expandScope}
               onExpandCountry={explore.expandToCountry}
               onSelect={onSelect}
             />

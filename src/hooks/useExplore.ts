@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CONTENT_TYPES,
   DEFAULT_SETTINGS,
@@ -7,7 +7,12 @@ import {
   MAX_RESULTS_OPTIONS,
   SORT_MODES,
 } from '../config';
-import { offlineContext, reverseGeocode, applyMapPick } from '../lib/geo';
+import {
+  applyMapPick,
+  buildScope,
+  offlineContext,
+  reverseGeocode,
+} from '../lib/geo';
 import { isAbort } from '../lib/http';
 import { t } from '../i18n';
 import { runPipeline, type StageId } from '../lib/pipeline';
@@ -302,25 +307,49 @@ export function useExplore() {
     [applySettings],
   );
 
-  const expandToCountry = useCallback(() => {
-    const current = settingsRef.current;
-    if (current.granularity === 'country' || current.granularity === 'continent') {
-      return;
-    }
-    const next = { ...current, granularity: 'country' as Granularity };
-    settingsRef.current = next;
-    setSettings(next);
-    persist(next);
-    if (lastCoordsRef.current) {
-      void run(
-        lastCoordsRef.current.lat,
-        lastCoordsRef.current.lng,
-        next,
-        null,
-        lastContextRef.current,
-      );
-    }
-  }, [persist, run]);
+  const expandScope = useCallback(
+    (granularity: Granularity) => {
+      const current = settingsRef.current;
+      if (
+        current.granularity === granularity ||
+        current.granularity === 'continent' ||
+        granularity === 'continent'
+      ) {
+        return;
+      }
+      const next = { ...current, granularity };
+      settingsRef.current = next;
+      setSettings(next);
+      persist(next);
+      if (lastCoordsRef.current) {
+        void run(
+          lastCoordsRef.current.lat,
+          lastCoordsRef.current.lng,
+          next,
+          null,
+          lastContextRef.current,
+        );
+      }
+    },
+    [persist, run],
+  );
+
+  const expandToCountry = useCallback(
+    () => expandScope('country'),
+    [expandScope],
+  );
+
+  const nextScope = useMemo(() => {
+    if (!place) return null;
+    const order: Granularity[] = ['city', 'province', 'region', 'country'];
+    const index = order.indexOf(settings.granularity);
+    if (index < 0 || index >= order.length - 1) return null;
+    const granularity = order[index + 1];
+    return {
+      granularity,
+      title: buildScope(place, granularity).title,
+    };
+  }, [place, settings.granularity]);
 
   const toggleSource = useCallback(
     (source: SourceId) => {
@@ -375,11 +404,6 @@ export function useExplore() {
     [applySettings],
   );
 
-  const setCapitalOnly = useCallback(
-    (capitalOnly: boolean) => applySettings({ capitalOnly }, true),
-    [applySettings],
-  );
-
   const setShowBorders = useCallback(
     (showBorders: boolean) => applySettings({ showBorders }, false),
     [applySettings],
@@ -402,7 +426,9 @@ export function useExplore() {
     reload,
     clear,
     changeGranularity,
+    expandScope,
     expandToCountry,
+    nextScope,
     toggleSource,
     setFaceOnly,
     toggleContentType,
@@ -410,7 +436,6 @@ export function useExplore() {
     setSort,
     setMaxResults,
     setMapMode,
-    setCapitalOnly,
     setShowBorders,
   };
 }

@@ -1,4 +1,4 @@
-import { CONTINENTS, COUNTRIES, COUNTRIES_BY_CONTINENT, type CountryInfo } from '../data/countries';
+import { COUNTRIES, COUNTRIES_BY_CONTINENT, type CountryInfo } from '../data/countries';
 import { continentGroup } from '../config';
 import { t, tContinent, tSubregion } from '../i18n';
 import { cached } from './cache';
@@ -535,14 +535,6 @@ export function geoRadius(granularity: Granularity): number {
     default:
       return 0;
   }
-}
-
-export function allContinents(): string[] {
-  return [...CONTINENTS];
-}
-
-export function placeTitle(ctx: PlaceContext, granularity: Granularity): string {
-  return buildScope(ctx, granularity).title;
 }
 
 export function offlineContext(lat: number, lng: number): PlaceContext {

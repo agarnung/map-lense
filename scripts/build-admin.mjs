@@ -48,7 +48,7 @@ async function build({ level, out, simplify }) {
   await writeFile(merged, JSON.stringify({ type: 'FeatureCollection', features }));
   console.log(`[${level}] merged ${features.length} features -> ${merged}`);
   }
-  execFileSync('npx', ['--no-install', 'mapshaper',
+  execFileSync('npx', ['--yes', 'mapshaper',
     merged,
     '-simplify',
     simplify,

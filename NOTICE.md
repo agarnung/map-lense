@@ -38,8 +38,10 @@ MapLense (código; antes Rostros del Mundo) se distribuye bajo licencia MIT. Ver
 ## Software
 
 - **MapLibre GL JS** (BSD 3-Clause), **React** (MIT), **Vite** (MIT),
-  **TypeScript** (Apache 2.0), **topojson-client** y **world-atlas**.
+  **TypeScript** (Apache 2.0), **topojson-client** y **world-atlas** (ISC).
+- **geojson-antimeridian-cut** (MIT) y **lucide-react** (ISC).
 - **MediaPipe Tasks Vision** (Apache 2.0) para detección y validación de caras.
-- **Fraunces** e **Inter** (SIL Open Font License).
+- **Fraunces** e **Inter** (SIL Open Font License), y **Atkinson Hyperlegible**
+  (SIL Open Font License) en la landing y el vídeo.
 
 Las marcas y logotipos pertenecen a sus respectivos titulares.

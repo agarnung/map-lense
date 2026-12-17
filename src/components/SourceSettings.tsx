@@ -1,7 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import {
   ChevronDown,
-  Landmark,
   Globe2,
   ScanFace,
   SlidersHorizontal,
@@ -25,7 +24,6 @@ interface SourceSettingsProps {
   onDeepScan: (value: boolean) => void;
   onMaxResults: (value: number) => void;
   onMapMode: (value: MapMode) => void;
-  onCapitalOnly: (value: boolean) => void;
   onBorders: (value: boolean) => void;
   open: boolean;
   scrollOnOpen?: boolean;
@@ -38,7 +36,6 @@ export function SourceSettings({
   onDeepScan,
   onMaxResults,
   onMapMode,
-  onCapitalOnly,
   onBorders,
   open,
   scrollOnOpen = false,
@@ -163,17 +160,6 @@ export function SourceSettings({
             <span className="switch" aria-hidden="true" />
             <span className="toggle__label">
               <Sparkles size={15} /> {t('settings.deepScan')}
-            </span>
-          </label>
-          <label className="toggle" title={t('settings.capitalHint')}>
-            <input
-              type="checkbox"
-              checked={settings.capitalOnly}
-              onChange={(event) => onCapitalOnly(event.target.checked)}
-            />
-            <span className="switch" aria-hidden="true" />
-            <span className="toggle__label">
-              <Landmark size={15} /> {t('settings.capitalOnly')}
             </span>
           </label>
           <label className="toggle" title={t('settings.bordersHint')}>

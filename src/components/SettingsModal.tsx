@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../i18n';
 import type { useExplore } from '../hooks/useExplore';
 import { ContentPicker } from './ContentPicker';
@@ -15,6 +16,8 @@ interface SettingsModalProps {
 
 export function SettingsModal({ open, onClose, explore }: SettingsModalProps) {
   const { t } = useI18n();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, contentRef);
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +43,7 @@ export function SettingsModal({ open, onClose, explore }: SettingsModalProps) {
         onClick={onClose}
         aria-label={t('about.close')}
       />
-      <div className="modal__content modal__content--settings">
+      <div className="modal__content modal__content--settings" ref={contentRef}>
         <button
           type="button"
           className="modal__close icon-button"
@@ -67,7 +70,6 @@ export function SettingsModal({ open, onClose, explore }: SettingsModalProps) {
           onDeepScan={explore.setDeepScan}
           onMaxResults={explore.setMaxResults}
           onMapMode={explore.setMapMode}
-          onCapitalOnly={explore.setCapitalOnly}
           onBorders={explore.setShowBorders}
           open
         />

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Coffee,
   Database,
@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { APP, SOURCE_ORDER, SOURCES, sourceText } from '../config';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../i18n';
 
 interface AboutModalProps {
@@ -44,6 +45,8 @@ const STACK = [
 
 export function AboutModal({ open, onClose }: AboutModalProps) {
   const { t, lang } = useI18n();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, contentRef);
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +72,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
         onClick={onClose}
         aria-label={t('about.close')}
       />
-      <div className="modal__content">
+      <div className="modal__content" ref={contentRef}>
         <button
           type="button"
           className="modal__close icon-button"

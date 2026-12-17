@@ -8,11 +8,10 @@ import atlas from 'world-atlas/countries-110m.json';
 import { continentGroup } from '../config';
 import { tContinent, useI18n } from '../i18n';
 import { COUNTRIES } from '../data/countries';
-import { countryIso3, distanceKm, samePlaceName } from '../lib/geo';
+import { countryIso3, samePlaceName } from '../lib/geo';
 import {
   filterCapitals,
   loadCapitals,
-  nearestCapital,
   type CapitalCollection,
   type CapitalFeature,
 } from '../lib/capitals';
@@ -337,7 +336,7 @@ export function MapView({
   showBorders,
   onPick,
 }: MapViewProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
@@ -367,6 +366,9 @@ export function MapView({
   const [styleVersion, setStyleVersion] = useState(0);
   const [capitalsLoading, setCapitalsLoading] = useState(false);
   const [hover, setHover] = useState<Hover | null>(null);
+  useEffect(() => {
+    setHover(null);
+  }, [lang]);
   const [ready, setReady] = useState(false);
 
   onPickRef.current = onPick;
@@ -390,6 +392,9 @@ export function MapView({
       pitchWithRotate: false,
     });
     mapRef.current = map;
+    if (import.meta.env.DEV) {
+      (window as unknown as { __map?: maplibregl.Map }).__map = map;
+    }
     map.touchZoomRotate.disableRotation();
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: false }),
@@ -459,10 +464,6 @@ export function MapView({
         label.className = 'capital-marker__label';
         label.textContent = name;
         element.append(dot, label);
-        element.addEventListener('click', (event) => {
-          event.stopPropagation();
-          onPickRef.current(lat, lng);
-        });
         const marker = new maplibregl.Marker({ element, anchor: 'top' })
           .setLngLat([lng, lat])
           .addTo(map);
@@ -729,7 +730,7 @@ export function MapView({
       const showStateBoundary = current === 'province' || current === 'city';
       const showPlace = current !== 'continent';
       const borders = showBordersRef.current;
-      const showCountryBoundary = current === 'country';
+      const showCountryBoundary = current === 'country' || current === 'continent';
       const showCountryLabel = current === 'country' || current === 'continent';
       for (const id of BASE_COUNTRY_BOUNDARY_LAYERS) {
         setVisible(id, showCountryBoundary);
@@ -753,8 +754,8 @@ export function MapView({
     const applyGranularity = () => {
       const current = granularityRef.current;
       const showContinent = false;
-      const showCountry = current === 'country';
-      const showCountryLines = current === 'country';
+      const showCountry = current === 'country' || current === 'continent';
+      const showCountryLines = current === 'country' || current === 'continent';
       const showCountryHover = current === 'country' || current === 'continent';
       const showRegion = current === 'region';
       const showProvince = current === 'province' || current === 'city';
@@ -922,18 +923,21 @@ export function MapView({
       if (!map.getSource('countries')) {
         map.addSource('countries', {
           type: 'geojson',
+          attribution: 'Natural Earth',
           data: { type: 'FeatureCollection', features } as never,
         });
       }
       if (!map.getSource('regions')) {
         map.addSource('regions', {
           type: 'geojson',
+          attribution: 'geoBoundaries',
           data: EMPTY_REGIONS as never,
         });
       }
       if (!map.getSource('provinces')) {
         map.addSource('provinces', {
           type: 'geojson',
+          attribution: 'geoBoundaries',
           data: EMPTY as never,
         });
       }
@@ -972,6 +976,7 @@ export function MapView({
       if (!map.getSource('continents')) {
         map.addSource('continents', {
           type: 'geojson',
+          attribution: 'Natural Earth',
           data: EMPTY_REGIONS as never,
         });
       }
@@ -1075,8 +1080,11 @@ export function MapView({
     };
 
     const ensureOverlays = () => {
-      if (!map.isStyleLoaded()) return;
-      if (map.getLayer('country-fill')) return;
+      if (!map.getStyle()?.layers?.length) return;
+      if (map.getLayer('country-fill')) {
+        setReady(true);
+        return;
+      }
       try {
         addOverlayLayers();
         setStyleVersion((version) => version + 1);
@@ -1088,15 +1096,14 @@ export function MapView({
     map.on('style.load', ensureOverlays);
     map.on('styledata', ensureOverlays);
     map.on('idle', ensureOverlays);
-    let moveFrame = 0;
+    let lastMoveSync = 0;
     map.on('move', () => {
-      if (moveFrame) return;
-      moveFrame = requestAnimationFrame(() => {
-        moveFrame = 0;
-        syncRegionsRef.current?.();
-        refreshProvincesRef.current?.();
-        syncLabelsRef.current?.();
-      });
+      const now = performance.now();
+      if (now - lastMoveSync < 120) return;
+      lastMoveSync = now;
+      syncRegionsRef.current?.();
+      refreshProvincesRef.current?.();
+      syncLabelsRef.current?.();
     });
     map.on('moveend', () => {
       syncRegionsRef.current?.();
@@ -1127,13 +1134,13 @@ export function MapView({
       clearHover();
       if (current === 'continent') {
         const features = map.queryRenderedFeatures(event.point, {
-          layers: ['continent-fill'],
+          layers: ['country-fill'],
         });
         const entry = features[0];
         if (entry) {
           const continent = String(entry.properties?.continent ?? '');
-          if (continent && map.getLayer('continent-hover')) {
-            map.setFilter('continent-hover', ['==', ['get', 'continent'], continent]);
+          if (continent && map.getLayer('country-hover')) {
+            map.setFilter('country-hover', ['==', ['get', 'continent'], continent]);
           }
           setHover({
             label: tContinent(continent) || continent,
@@ -1193,28 +1200,6 @@ export function MapView({
 
     map.on('click', (event) => {
       const current = granularityRef.current;
-      if (current === 'city' && visibleCapitalsRef.current.length > 0) {
-        const nearest = nearestCapital(
-          event.lngLat.lat,
-          event.lngLat.lng,
-          visibleCapitalsRef.current,
-        );
-        if (
-          nearest &&
-          distanceKm(
-            event.lngLat.lat,
-            event.lngLat.lng,
-            nearest.properties.lat,
-            nearest.properties.lng,
-          ) <= 60
-        ) {
-          onPickRef.current(
-            nearest.properties.lat,
-            nearest.properties.lng,
-          );
-          return;
-        }
-      }
       const pickFrom = (
         layer: string,
         kind: MapPick['kind'],
@@ -1283,7 +1268,6 @@ export function MapView({
     });
 
     return () => {
-      cancelAnimationFrame(moveFrame);
       for (const marker of capitalMarkersRef.current.values()) marker.remove();
       capitalMarkersRef.current.clear();
       visibleCapitalsRef.current = [];
@@ -1305,8 +1289,8 @@ export function MapView({
 
     const current = granularity;
     const showContinent = false;
-    const showCountry = current === 'country';
-    const showCountryLines = current === 'country';
+    const showCountry = current === 'country' || current === 'continent';
+    const showCountryLines = current === 'country' || current === 'continent';
     const showCountryHover = current === 'country' || current === 'continent';
     const showRegion = current === 'region';
     const showProvince = current === 'province' || current === 'city';
@@ -1378,7 +1362,7 @@ export function MapView({
       setVisible(id, showCity);
     }
 
-    const showCountryBoundary = current === 'country';
+    const showCountryBoundary = current === 'country' || current === 'continent';
     const showCountryLabel = current === 'country' || current === 'continent';
     const showStateBoundary = current === 'province' || current === 'city';
     const showPlaceBase = current !== 'continent';
@@ -1433,6 +1417,7 @@ export function MapView({
 
     syncRegionsRef.current?.();
     syncContinentsRef.current?.();
+    if (current !== 'continent') syncCapitalsRef.current?.();
 
     const controller = new AbortController();
     const currentPlace = placeRef.current;
@@ -1464,7 +1449,7 @@ export function MapView({
   }, [place, scope, granularity, ready, styleVersion, showBorders]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || granularity !== 'region') return;
     let cancelled = false;
     loadWorldRegions().then((data) => {
       if (cancelled) return;
@@ -1475,10 +1460,11 @@ export function MapView({
     return () => {
       cancelled = true;
     };
-  }, [ready]);
+  }, [ready, granularity]);
 
   useEffect(() => {
     if (!ready) return;
+    if (granularity !== 'province' && granularity !== 'city') return;
     let cancelled = false;
     loadWorldProvinces().then((data) => {
       if (cancelled) return;
@@ -1488,10 +1474,10 @@ export function MapView({
     return () => {
       cancelled = true;
     };
-  }, [ready]);
+  }, [ready, granularity]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || granularity !== 'continent') return;
     let cancelled = false;
     loadContinents().then((data) => {
       if (cancelled) return;
@@ -1501,7 +1487,7 @@ export function MapView({
     return () => {
       cancelled = true;
     };
-  }, [ready]);
+  }, [ready, granularity]);
 
   useEffect(() => {
     if (!ready) return;
@@ -1611,17 +1597,15 @@ export function MapView({
       if (!dx && !dy && !zoomDelta) return;
 
       const tr = map.transform;
-      const zoom = tr.zoom + zoomDelta;
-      const target = tr.pointLocation(
-        tr.centerPoint.add(new maplibregl.Point(-dx, -dy)),
+      const centerPoint = map.project(tr.center);
+      const target = map.unproject(
+        centerPoint.add(new maplibregl.Point(-dx, -dy)),
       );
-      const constrained = tr.getConstrained(target, zoom);
-      const zoomChanged = constrained.zoom !== tr.zoom;
-      tr.center = constrained.center;
-      tr.zoom = constrained.zoom;
+      tr.setCenter(target);
+      if (zoomDelta) tr.setZoom(tr.zoom + zoomDelta);
       map.triggerRepaint();
       map.fire(new Event('move'));
-      if (zoomChanged) map.fire(new Event('zoom'));
+      if (zoomDelta) map.fire(new Event('zoom'));
       frame = requestAnimationFrame(tick);
     };
 

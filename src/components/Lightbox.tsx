@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { SOURCES, sourceText } from '../config';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useI18n } from '../i18n';
 import type { PhotoItem } from '../types';
 
@@ -36,6 +37,8 @@ export function Lightbox({
   hasNext,
 }: LightboxProps) {
   const { t, lang } = useI18n();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, contentRef);
   const [src, setSrc] = useState(() => hiResSource(item));
   const meta = SOURCES[item.source];
   const source = sourceText(meta, lang);
@@ -77,7 +80,7 @@ export function Lightbox({
         aria-label={t('lightbox.close')}
       />
 
-      <div className="lightbox__content">
+      <div className="lightbox__content" ref={contentRef}>
         <button
           type="button"
           className="lightbox__close icon-button"
@@ -92,6 +95,8 @@ export function Lightbox({
             <img
               src={src}
               alt={title}
+              width={item.width}
+              height={item.height}
               onError={() => {
                 if (src !== item.thumbUrl) setSrc(item.thumbUrl);
               }}
