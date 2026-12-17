@@ -62,7 +62,10 @@ function brandMarkup() {
 
 function slideMarkup(slide, position) {
   const chips = (slide.chips ?? [])
-    .map((chip) => `<li>${escape(chip)}</li>`)
+    .map((chip) => {
+      if (typeof chip === 'string') return `<li>${escape(chip)}</li>`;
+      return `<li><a href="${escape(chip.href)}" target="_blank" rel="noreferrer">${escape(chip.label)}</a></li>`;
+    })
     .join('');
   const cta = slide.cta
     ? `<a class="cta" href="${escape(site.appUrl)}" target="_blank" rel="noreferrer">

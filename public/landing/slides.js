@@ -336,7 +336,11 @@ export const slides = [
       imageAlt: 'Pantalla de inicio de MapLense',
       place: 'Hecho con datos abiertos',
       content: 'Rostros · Lugares · Naturaleza · Comida',
-      chips: ['agarnung.github.io/map-lense', 'GitHub', 'Buy Me a Coffee'],
+      chips: [
+        { label: 'agarnung.github.io/map-lense', href: site.appUrl },
+        { label: 'GitHub', href: site.githubUrl },
+        { label: 'Buy Me a Coffee', href: site.coffeeUrl },
+      ],
       cta: 'Abrir MapLense',
     },
     en: {
@@ -347,7 +351,11 @@ export const slides = [
       imageAlt: 'MapLense home screen',
       place: 'Built with open data',
       content: 'Faces · Places · Nature · Food',
-      chips: ['agarnung.github.io/map-lense', 'GitHub', 'Buy Me a Coffee'],
+      chips: [
+        { label: 'agarnung.github.io/map-lense', href: site.appUrl },
+        { label: 'GitHub', href: site.githubUrl },
+        { label: 'Buy Me a Coffee', href: site.coffeeUrl },
+      ],
       cta: 'Open MapLense',
     },
   },
